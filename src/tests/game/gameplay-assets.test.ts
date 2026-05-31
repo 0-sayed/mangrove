@@ -104,7 +104,7 @@ describe("gameplay asset registry", () => {
   it("exposes atlas slices for React HUD icons", () => {
     expect(atlasCssFrame("ui-icon-service-core-health")).toMatchObject({
       imageUrl: GAMEPLAY_ATLAS.imageUrl,
-      backgroundPosition: "-360px -504px",
+      backgroundPosition: "-264px -504px",
       backgroundSize: "600px 576px",
       width: 24,
       height: 24,

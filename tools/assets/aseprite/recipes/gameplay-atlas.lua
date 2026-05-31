@@ -375,7 +375,7 @@ local function chimney(img, x, y, color, f)
 end
 
 local function renderBuilding(name, img, f, total)
-  if name:find("api") then
+  if name:find("ingress") then
     buildingBase(img, C.wood, C.roof, name:find("flowing") and C.cyan or nil)
     triangle(img, 12, 17, 32, 4, 52, 17, C.roof)
     line(img, 12, 17, 32, 4, C.ink)
@@ -1761,7 +1761,7 @@ local function renderScene(name, img, f, total)
     circle(img, 16, 39, 3 + f % 2, C.cyan2)
     circle(img, 49, 29, 2 + (f + 1) % 2, C.amber)
     sparkle(img, 50, 9 + f, C.cyan2)
-  elseif has(name, "stage") then
+  elseif has(name, "service-console") then
     baseTile(img, C.grass, C.moss)
     rect(img, 8, 28, 48, 20, C.wood)
     outline(img, 8, 28, 48, 20, C.ink)
