@@ -5,6 +5,7 @@ const BUILD_PAD_HITBOX_HALF_SIZE = 43;
 
 type StartWaveCommand = Extract<Command, { type: "StartWave" }>;
 type BuildTowerCommand = Extract<Command, { type: "BuildTower" }>;
+type SelectEntityCommand = Extract<Command, { type: "SelectEntity" }>;
 
 export function startNextWaveCommand(snapshot: SimSnapshot): StartWaveCommand | undefined {
   if (snapshot.phase !== "setup" && snapshot.phase !== "recap") {
@@ -23,7 +24,12 @@ export function buildPadCommandForWorldPoint(
   snapshot: SimSnapshot,
   point: WorldPoint
 ): BuildTowerCommand | undefined {
-  if (snapshot.phase !== "setup" && snapshot.phase !== "recap") {
+  if (!canInteractWithBuildPads(snapshot.phase)) {
+    return undefined;
+  }
+
+  const selectedTowerId = snapshot.buildIntent.towerId;
+  if (!selectedTowerId) {
     return undefined;
   }
 
@@ -42,19 +48,49 @@ export function buildPadCommandForWorldPoint(
       continue;
     }
 
-    const towerDef = towerDefs.find(
-      (candidate) =>
-        level.availableTowerIds.includes(candidate.id) &&
-        pad.allowedTowerKinds.includes(candidate.kind) &&
-        snapshot.meters.buildBudget >= candidate.cost
-    );
+    const towerDef = towerDefs.find((candidate) => candidate.id === selectedTowerId);
 
-    if (towerDef) {
+    if (
+      towerDef &&
+      level.availableTowerIds.includes(towerDef.id) &&
+      pad.allowedTowerKinds.includes(towerDef.kind) &&
+      snapshot.meters.buildBudget >= towerDef.cost
+    ) {
       return { type: "BuildTower", towerId: towerDef.id, padId: pad.id };
     }
   }
 
   return undefined;
+}
+
+export function buildPadSelectionCommandForWorldPoint(
+  map: MapDef,
+  snapshot: SimSnapshot,
+  point: WorldPoint
+): SelectEntityCommand | undefined {
+  if (!canInteractWithBuildPads(snapshot.phase)) {
+    return undefined;
+  }
+
+  const hitPad = map.buildPads
+    .map((pad) => {
+      const center = buildPadWorldPosition(map, pad.id);
+
+      return { pad, center, distance: squaredDistance(center, point) };
+    })
+    .filter(({ center }) => isInsideBuildPadHitbox(center, point))
+    .sort((left, right) => left.distance - right.distance)[0]?.pad;
+
+  if (!hitPad) {
+    return undefined;
+  }
+
+  const towerOnPad = snapshot.towers.find((tower) => tower.padId === hitPad.id);
+
+  return {
+    type: "SelectEntity",
+    entityId: towerOnPad?.id ?? hitPad.id
+  };
 }
 
 function isInsideBuildPadHitbox(center: WorldPoint, point: WorldPoint): boolean {
@@ -66,4 +102,8 @@ function isInsideBuildPadHitbox(center: WorldPoint, point: WorldPoint): boolean 
 
 function squaredDistance(left: WorldPoint, right: WorldPoint): number {
   return (left.x - right.x) ** 2 + (left.y - right.y) ** 2;
+}
+
+function canInteractWithBuildPads(phase: SimSnapshot["phase"]): boolean {
+  return phase === "setup" || phase === "wave" || phase === "recap";
 }

@@ -3,11 +3,12 @@ import { describe, expect, it } from "vitest";
 import {
   advanceRun,
   applyRunCommand,
-  createBuildWorkerTowerCommand,
+  createBuildProcessorCommand,
   createInitialRun,
   createStartNextWaveCommand,
   getRunControls,
   queueRunCommand,
+  restartRun,
   toRunSnapshot
 } from "@app/run-controller";
 import type { GameRun } from "@app/run-controller";
@@ -41,8 +42,28 @@ describe("run controller", () => {
       nextWaveId: "wave-normal-flow",
       nextWaveLabel: "Normal Flow",
       canStartNextWave: true,
-      canBuildWorkerTower: true,
-      workerTowerCost: 30,
+      canBuildProcessor: true,
+      processorCost: 30,
+      isAutoAdvancing: false
+    });
+  });
+
+  it("reports defeat controls when the service core reaches zero health", () => {
+    const initial = createInitialRun(12345);
+    const { activeWaveId: _activeWaveId, activeWaveStartedTick: _activeWaveStartedTick, ...game } = initial.game;
+    void _activeWaveId;
+    void _activeWaveStartedTick;
+    const controls = getRunControls({
+      ...game,
+      phase: "defeat" as const,
+      meters: { townHealth: 0, buildBudget: 60, pressure: 0 }
+    });
+
+    expect(controls).toMatchObject({
+      phaseLabel: "Defeat",
+      activeWaveLabel: "Core failed",
+      canStartNextWave: false,
+      canBuildProcessor: false,
       isAutoAdvancing: false
     });
   });
@@ -50,10 +71,10 @@ describe("run controller", () => {
   it("creates TD build and start-wave commands", () => {
     const controls = getRunControls(createInitialRun(12345).game);
 
-    expect(createBuildWorkerTowerCommand()).toEqual({
+    expect(createBuildProcessorCommand()).toEqual({
       type: "BuildTower",
-      towerId: "worker-tower",
-      padId: "pad-worker-a"
+      towerId: "request-processor",
+      padId: "pad-processor-a"
     });
     expect(createStartNextWaveCommand(controls)).toEqual({
       type: "StartWave",
@@ -65,7 +86,7 @@ describe("run controller", () => {
     const initial = createInitialRun(12345);
     const started = advanceRun(
       queueRunCommand(
-        queueRunCommand(initial, createBuildWorkerTowerCommand()),
+        queueRunCommand(initial, createBuildProcessorCommand()),
         createStartNextWaveCommand(getRunControls(initial.game))
       )
     );
@@ -75,16 +96,35 @@ describe("run controller", () => {
     expect(snapshot.activeWaveId).toBe("wave-normal-flow");
     expect(snapshot.towers).toEqual([
       {
-        id: "worker-tower@pad-worker-a#0",
-        towerId: "worker-tower",
-        padId: "pad-worker-a",
+        id: "request-processor@pad-processor-a#0",
+        towerId: "request-processor",
+        padId: "pad-processor-a",
         cooldownRemainingTicks: 0
       }
     ]);
     expect(snapshot.meters.buildBudget).toBe(30);
   });
 
-  it("allows worker tower builds from recap controls", () => {
+  it("restarts the level from the initial authored state", () => {
+    const started = applyRunCommand(
+      applyRunCommand(createInitialRun(12345), createBuildProcessorCommand()),
+      { type: "StartWave", waveId: "wave-normal-flow" }
+    );
+    const advanced = advanceRun(started, 5);
+    const restarted = restartRun(advanced);
+
+    expect(toRunSnapshot(restarted)).toMatchObject({
+      tick: 0,
+      phase: "setup",
+      meters: { townHealth: 20, buildBudget: 60, pressure: 0 },
+      towers: [],
+      enemies: []
+    });
+    expect(restarted.pendingCommands).toEqual([]);
+    expect(restarted.game.seed).toBe(12345);
+  });
+
+  it("allows processor builds from recap and wave controls", () => {
     const initial = createInitialRun(12345);
 
     expect(
@@ -92,7 +132,15 @@ describe("run controller", () => {
         ...initial.game,
         phase: "recap",
         completedWaveIds: ["wave-normal-flow"]
-      }).canBuildWorkerTower
+      }).canBuildProcessor
+    ).toBe(true);
+    expect(
+      getRunControls({
+        ...initial.game,
+        phase: "wave",
+        activeWaveId: "wave-normal-flow",
+        activeWaveStartedTick: 0
+      }).canBuildProcessor
     ).toBe(true);
   });
 

@@ -289,7 +289,7 @@ local function renderMap(name, img, f, total)
     for x = -12, canvas + 12, 24 do
       arrow(img, x + f * 7, 32, flow, dir)
     end
-  elseif name == "map-spawn-festival-gate" then
+  elseif name == "map-incident-portal" then
     baseTile(img, C.grass, C.moss)
     rect(img, 14, 18, 36, 30, C.wood)
     outline(img, 14, 18, 36, 30, C.ink)
@@ -298,7 +298,7 @@ local function renderMap(name, img, f, total)
     line(img, 18, 12, 32, 6, C.brass)
     line(img, 46, 12, 32, 6, C.brass)
     sparkle(img, 32, 32, C.cyan)
-  elseif name == "map-exit-storage-fixed" then
+  elseif name == "map-service-core" then
     baseTile(img, C.plaza, C.stone)
     rect(img, 16, 20, 32, 28, C.slate)
     outline(img, 16, 20, 32, 28, C.ink)
@@ -308,7 +308,7 @@ local function renderMap(name, img, f, total)
   elseif has(name, "build-slot") then
     baseTile(img, C.grass, C.moss)
     local c = C.cyan
-    if name:find("worker") then c = C.green end
+    if name:find("processor") then c = C.green end
     if name:find("queue") then c = C.amber end
     outline(img, 12 - f, 12 - f, 40 + f * 2, 40 + f * 2, c)
     rect(img, 28, 28, 8, 8, c)
@@ -359,7 +359,7 @@ local function pennant(img, x, y, color, f)
   line(img, x + 10, y + 4 + f % 2, x + 1, y + 8, color)
 end
 
-local function packetRail(img, y, color, f)
+local function requestRail(img, y, color, f)
   rect(img, 6, y + 4, 52, 4, C.dirt)
   outline(img, 6, y + 4, 52, 4, C.ink)
   for i = 0, 3 do
@@ -393,7 +393,7 @@ local function renderBuilding(name, img, f, total)
     pennant(img, 11, 11, C.cyan, f)
     pennant(img, 49, 11, C.green2, f)
     tinyOperator(img, 50, 37, C.blue, C.cyan2, f)
-    packetRail(img, 54, C.cyan2, f)
+    requestRail(img, 54, C.cyan2, f)
     if name:find("saturated") then
       rect(img, 18, 24, 28, 25, C.dark)
       outline(img, 18, 24, 28, 25, C.ink)
@@ -418,7 +418,7 @@ local function renderBuilding(name, img, f, total)
     else
       sparkle(img, 32, 31 + f % 2, C.white)
     end
-  elseif name:find("worker") then
+  elseif name:find("processor") then
     buildingBase(img, C.slate, C.brass, name:find("working") and C.green or nil)
     chimney(img, 45, 9, C.woodDark, f)
     rect(img, 11, 39, 42, 6, C.woodDark)
@@ -634,7 +634,7 @@ local function lockbox(img, x, y, color)
   px(img, x + 9, y + 14, C.white)
 end
 
-local function chevronPacket(img, x, y, color, accent)
+local function chevronEnemy(img, x, y, color, accent)
   triangle(img, x - 14, y - 8, x + 8, y, x - 14, y + 8, color)
   triangle(img, x - 4, y - 8, x + 18, y, x - 4, y + 8, accent)
   line(img, x - 14, y - 8, x + 8, y, C.ink)
@@ -660,7 +660,7 @@ local function burst(img, cx, cy, radius, color, f, spokes)
   end
 end
 
-local function renderPacket(name, img, f, total)
+local function renderEnemy(name, img, f, total)
   local bob = math.sin(f) * 2
   local cx = 32
   local cy = 32 + bob
@@ -740,9 +740,9 @@ local function renderPacket(name, img, f, total)
     for i = 0, 2 do
       line(img, 2 + i * 7 + f * 2, 22 + i * 7, 23 + i * 7 + f * 2, 22 + i * 7, i == 1 and C.white or C.cyan)
     end
-    chevronPacket(img, 24 + f % 2, 32, C.blue, C.cyan2)
-    chevronPacket(img, 39 + f % 2, 32, C.cyan, C.white)
-    chevronPacket(img, 53 + f % 2, 32, C.cyan2, C.white)
+    chevronEnemy(img, 24 + f % 2, 32, C.blue, C.cyan2)
+    chevronEnemy(img, 39 + f % 2, 32, C.cyan, C.white)
+    chevronEnemy(img, 53 + f % 2, 32, C.cyan2, C.white)
     line(img, 4 + f * 2, 24, 23 + f * 2, 24, C.white)
     line(img, 2 + f * 2, 41, 24 + f * 2, 41, C.cyan)
   elseif name:find("queued") then
@@ -782,24 +782,24 @@ end
 local function renderEffect(name, img, f, total)
   local r = 5 + f * 3
 
-  if has(name, "message-spawn") then
+  if has(name, "request-spawn") then
     burst(img, 32, 34, r, C.cyan, f, 8)
     rect(img, 18, 46, 28, 4, C.dark)
     envelope(img, 32, 28 + f, 7 + f % 2, C.cyan, C.white)
     arrow(img, 32, 22 + f, C.white, "down")
-  elseif has(name, "message-accepted") then
+  elseif has(name, "request-accepted") then
     rect(img, 18, 20, 28, 24, C.dark)
     outline(img, 18, 20, 28, 24, C.cyan)
     envelope(img, 27 + f, 32, 7, C.cyan, C.white)
     line(img, 22, 38, 29, 45, C.green2)
     line(img, 29, 45, 46, 23, C.green2)
-  elseif has(name, "message-queued") then
+  elseif has(name, "request-buffered") then
     for i = 0, 3 do
       rect(img, 18, 44 - i * 7, 28, 4, i <= f % 4 and C.amber or C.dark)
       outline(img, 18, 44 - i * 7, 28, 4, C.ink)
     end
     arrow(img, 32, 20 + f, C.amber, "down")
-  elseif has(name, "worker-start") then
+  elseif has(name, "processor-start") then
     circle(img, 32, 32, 10, C.dark)
     circle(img, 32, 32, 4, C.brass)
     for i = 0, 7 do
@@ -832,13 +832,13 @@ local function renderEffect(name, img, f, total)
       circle(img, 10 + i * 7, 43 + ((i + f) % 4), 4, i % 2 == 0 and C.red or C.amber)
     end
     line(img, 17, 51, 48, 53, C.red2)
-  elseif name:find("backlog") then
+  elseif name:find("pressure") then
     for i = 0, 5 do
       rect(img, 19, 48 - i * 7, 26, 4, i < 3 + f % 3 and C.amber or C.dark)
       outline(img, 19, 48 - i * 7, 26, 4, C.ink)
     end
     gauge(img, 45, 18, 14 + f % 2, C.red)
-  elseif has(name, "trust-loss") then
+  elseif has(name, "service-core-health-loss") then
     softCircle(img, 32, 32, 20 + f, C.red, 80)
     circle(img, 26, 28, 8, C.red)
     circle(img, 38, 28, 8, C.red)
@@ -978,7 +978,7 @@ local function renderBadge(name, img, f, total)
   circle(img, 32, 32, 14, C.ui)
   local col = C.cyan
   if name:find("queue") then col = C.amber end
-  if name:find("worker") then col = C.green end
+  if name:find("processor") then col = C.green end
   if name:find("storage") then col = C.pale end
   if name:find("validation") or name:find("strictness") then col = C.cyan end
   if name:find("retry") or name:find("backpressure") then col = C.magenta end
@@ -992,7 +992,7 @@ local function renderBadge(name, img, f, total)
     rect(img, 25, 25, 14, 3, C.dark)
     rect(img, 25, 31, 14, 3, C.dark)
     rect(img, 25, 37, 14, 3, C.dark)
-  elseif name:find("worker") then
+  elseif name:find("processor") then
     circle(img, 32, 32, 5, C.dark)
     line(img, 32, 20, 32, 44, C.dark)
     line(img, 20, 32, 44, 32, C.dark)
@@ -1118,7 +1118,7 @@ local function renderUi(name, img, f, total)
       rect(img, 12, 18, 7, 2, C.white)
       rect(img, 22, 18, 18, 2, C.dark)
     end
-  elseif name:find("meter") and name:find("trust") then
+  elseif name:find("meter") and name:find("service-core-health") then
     rect(img, 8, 18, 48, 26, C.ui)
     outline(img, 8, 18, 48, 26, C.ink)
     circle(img, 18, 31, 6, C.red2)
@@ -1137,7 +1137,7 @@ local function renderUi(name, img, f, total)
       px(img, 15 + i * 7, 36, C.amber)
     end
     sparkle(img, 49 - f, 20 + f, C.white)
-  elseif name:find("meter") and name:find("backlog") then
+  elseif name:find("meter") and name:find("pressure") then
     rect(img, 13, 13, 38, 38, C.dark)
     outline(img, 13, 13, 38, 38, C.ink)
     for i = 0, 5 do
@@ -1155,7 +1155,7 @@ local function renderUi(name, img, f, total)
     for x = 15, 49, 7 do line(img, x, 15, x, 19, C.cyan2) end
     for y = 22, 42, 6 do line(img, 53, y, 58, y, C.amber) end
     sparkle(img, 50 - f, 30, C.white)
-  elseif name:find("trust") then
+  elseif name:find("service-core-health") then
     softCircle(img, 32, 32, 16, C.red, 70)
     circle(img, 26, 28, 8, C.red2)
     circle(img, 38, 28, 8, C.red2)
@@ -1167,7 +1167,7 @@ local function renderUi(name, img, f, total)
     circle(img, 32, 32, 10, C.amber)
     rect(img, 29, 22, 6, 20, C.brass)
     sparkle(img, 42 - f, 22 + f, C.white)
-  elseif name:find("backlog") then
+  elseif name:find("pressure") and not name:find("recap") then
     for i = 0, 4 do
       rect(img, 20, 42 - i * 6, 24, 4, i < 2 + f % 3 and C.amber or C.slate)
       outline(img, 20, 42 - i * 6, 24, 4, C.ink)
@@ -1211,7 +1211,7 @@ local function renderUi(name, img, f, total)
       for i = 0, 2 do rect(img, 22, 36 - i * 4, 19, 2, C.dark) end
       rect(img, 25, 24, 13, 6, C.roof)
       triangle(img, 25, 24, 32, 19, 38, 24, C.roofHi)
-    elseif has(name, "worker-count") then
+    elseif has(name, "processor-count") then
       buttonShell(img, C.green, f)
       tinyOperator(img, 23, 28, C.green, C.green2, f)
       rect(img, 35, 28, 14, 12, C.dark)
@@ -1248,10 +1248,10 @@ local function renderUi(name, img, f, total)
     renderEffect("effect-ack-delivered", img, f, total)
   elseif name:find("dropped") then
     renderEffect("effect-drop", img, f, total)
-  elseif has(name, "backlog-peak") then
-    renderEffect("effect-backlog-saturation", img, f, total)
+  elseif has(name, "pressure-peak") then
+    renderEffect("effect-pressure-saturation", img, f, total)
   else
-    renderUi("ui-icon-backlog", img, f, total)
+    renderUi("ui-icon-pressure", img, f, total)
   end
 end
 
@@ -1260,7 +1260,7 @@ local function renderCharacter(name, img, f, total)
   local tunic = C.cyan
   local accent = C.white
   if has(name, "queue") then tunic = C.amber; accent = C.white end
-  if has(name, "worker") then tunic = C.green; accent = C.brass end
+  if has(name, "processor") then tunic = C.green; accent = C.brass end
   if has(name, "validation") then tunic = C.pale; accent = C.magenta end
   if has(name, "db") then tunic = C.slate; accent = C.brass end
   if has(name, "courier") then tunic = C.roofHi; accent = C.cyan2 end
@@ -1302,7 +1302,7 @@ local function renderCharacter(name, img, f, total)
     rect(img, 15, 36, 6, 3, C.amber)
     rect(img, 12, 42, 11, 4, C.amber)
     outline(img, 12, 42, 11, 4, C.ink)
-  elseif has(name, "worker") then
+  elseif has(name, "processor") then
     rect(img, 25, 13 + bob, 14, 5, C.green)
     outline(img, 25, 13 + bob, 14, 5, C.ink)
     circle(img, 45, 31, 6, C.dark)
@@ -1364,7 +1364,7 @@ local function renderCharacterPortrait(name, img, f, total)
   local station = "gate"
 
   if has(name, "queue") then frameColor = C.amber; robe = C.amber; station = "queue" end
-  if has(name, "worker") then frameColor = C.green; robe = C.green; accent = C.brass; station = "worker" end
+  if has(name, "processor") then frameColor = C.green; robe = C.green; accent = C.brass; station = "processor" end
   if has(name, "validation") then frameColor = C.magenta; robe = C.pale; accent = C.magenta; station = "validation" end
   if has(name, "db") then frameColor = C.brass; robe = C.slate; accent = C.brass; station = "db" end
   if has(name, "courier") then frameColor = C.roofHi; robe = C.roofHi; accent = C.cyan2; station = "courier" end
@@ -1398,7 +1398,7 @@ local function renderCharacterPortrait(name, img, f, total)
     end
     rect(img, 8, 37, 10, 8, C.dark)
     rect(img, 10, 39, 6, 3, C.amber)
-  elseif station == "worker" then
+  elseif station == "processor" then
     circle(img, 49, 32, 7, C.dark)
     circle(img, 49, 32, 3, C.brass)
     line(img, 49, 23, 49, 41, accent)
@@ -1482,8 +1482,8 @@ local function renderProp(name, img, f, total)
     line(img, 32, 15, 56, 21 - f % 2, C.green2)
     circle(img, 12, 25 + f % 2, 3, C.amber)
     circle(img, 54, 21 - f % 2, 3, C.cyan)
-  elseif has(name, "debug-market-stall") then
-    renderProp("prop-festival-stall", img, f, total)
+  elseif has(name, "debug-market-booth") then
+    renderProp("prop-service-booth", img, f, total)
     rect(img, 17, 29, 30, 5, C.dark)
     line(img, 20, 32, 28, 32, C.green2)
     line(img, 32, 32, 43, 32, C.red2)
@@ -1500,7 +1500,7 @@ local function renderProp(name, img, f, total)
     outline(img, 18, 13, 28, 12, C.ink)
     arrow(img, 32 + f, 19, C.cyan2, "right")
     sparkle(img, 46, 12 + f, C.green2)
-  elseif name:find("stall") then
+  elseif name:find("booth") then
     rect(img, 12, 25, 40, 24, C.wood)
     outline(img, 12, 25, 40, 24, C.ink)
     for x = 10, 48, 10 do
@@ -1557,11 +1557,11 @@ local function renderInteraction(name, img, f, total)
     line(img, 22, 32, 42, 32, C.white)
     line(img, 32, 22, 32, 42, C.white)
   elseif has(name, "building-selected") then
-    renderBuilding("building-api-gate-flowing", img, f, total)
+    renderBuilding("building-ingress-tower-flowing", img, f, total)
     cornerBrackets(img, 8, 14, 48, 40, C.green2, f % 2)
     circle(img, 32, 54, 3 + f % 2, C.green)
   elseif has(name, "building-disabled") then
-    renderBuilding("building-api-gate-dropping", img, f, total)
+    renderBuilding("building-ingress-tower-dropping", img, f, total)
     rect(img, 9, 12, 46, 44, Color { r = C.red.red, g = C.red.green, b = C.red.blue, a = 35 })
     line(img, 12, 14, 52, 54, C.red)
     line(img, 52, 14, 12, 54, C.red2)
@@ -1646,14 +1646,14 @@ local function renderInteraction(name, img, f, total)
     sparkle(img, 45 - f, 18 + f, C.cyan2)
     line(img, 18, 40, 29, 50, C.green2)
     line(img, 29, 50, 50, 19, C.green2)
-  elseif has(name, "crowd-trust-cheer") then
-    renderCrowd("crowd-festival-cheer", img, f, total)
+  elseif has(name, "crowd-core-cheer") then
+    renderCrowd("crew-core-cheer", img, f, total)
     rect(img, 16, 9 + f % 2, 32, 8, C.brass)
     outline(img, 16, 9 + f % 2, 32, 8, C.ink)
     circle(img, 26, 10 + f % 2, 3, C.red)
     circle(img, 38, 10 + f % 2, 3, C.red)
     sparkle(img, 32, 20 + f, C.white)
-  elseif has(name, "critical-trust-warning") then
+  elseif has(name, "critical-service-core-health-warning") then
     softCircle(img, 32, 32, 19 + f % 2, C.red, 80)
     circle(img, 25, 27, 8, C.red)
     circle(img, 39, 27, 8, C.red)
@@ -1742,7 +1742,7 @@ local function renderScene(name, img, f, total)
     diamond(img, 44, 47 - f % 2, 3, C.green2)
   elseif has(name, "market") then
     baseTile(img, C.plaza, C.stone)
-    renderProp("prop-festival-stall", img, f, total)
+    renderProp("prop-service-booth", img, f, total)
     rect(img, 4, 8, 12, 12, C.green)
     outline(img, 4, 8, 12, 12, C.ink)
     circle(img, 48, 15, 5, C.roofHi)
@@ -1774,7 +1774,7 @@ local function renderScene(name, img, f, total)
       line(img, x, 48, x - 5 + f % 2, 55, C.amber)
     end
     sparkle(img, 32, 24, C.amber)
-  elseif has(name, "message-fountain") then
+  elseif has(name, "request-router") then
     baseTile(img, C.plaza, C.stone)
     circle(img, 32, 35, 18, C.slate)
     circle(img, 32, 35, 13, C.blue)
@@ -2030,63 +2030,63 @@ local assets = {
   { "map-lane-traffic", 3, renderMap },
   { "map-lane-job", 3, renderMap },
   { "map-lane-data", 3, renderMap },
-  { "map-spawn-festival-gate", 4, renderMap },
-  { "map-exit-storage-fixed", 4, renderMap },
+  { "map-incident-portal", 4, renderMap },
+  { "map-service-core", 4, renderMap },
   { "map-build-slot-ingress", 3, renderMap },
-  { "map-build-slot-worker", 3, renderMap },
+  { "map-build-slot-processor", 3, renderMap },
   { "map-build-slot-queue", 3, renderMap },
   { "map-placement-preview-valid", 3, renderMap },
   { "map-placement-preview-invalid", 3, renderMap },
 
-  { "building-api-gate-flowing", 4, renderBuilding },
-  { "building-api-gate-saturated", 4, renderBuilding },
-  { "building-api-gate-dropping", 4, renderBuilding },
-  { "building-worker-yard-idle", 3, renderBuilding },
-  { "building-worker-yard-working", 4, renderBuilding },
-  { "building-worker-yard-saturated", 4, renderBuilding },
-  { "building-queue-hub-empty", 3, renderBuilding },
-  { "building-queue-hub-filling", 4, renderBuilding },
-  { "building-queue-hub-backing-up", 4, renderBuilding },
-  { "building-queue-hub-overflowing", 4, renderBuilding },
+  { "building-ingress-tower-flowing", 4, renderBuilding },
+  { "building-ingress-tower-saturated", 4, renderBuilding },
+  { "building-ingress-tower-dropping", 4, renderBuilding },
+  { "building-request-processor-idle", 3, renderBuilding },
+  { "building-request-processor-working", 4, renderBuilding },
+  { "building-request-processor-saturated", 4, renderBuilding },
+  { "building-queue-tower-empty", 3, renderBuilding },
+  { "building-queue-tower-filling", 4, renderBuilding },
+  { "building-queue-tower-backing-up", 4, renderBuilding },
+  { "building-queue-tower-overflowing", 4, renderBuilding },
 
-  { "packet-useful", 4, renderPacket },
-  { "packet-useful-queued", 3, renderPacket },
-  { "packet-useful-processing", 4, renderPacket },
-  { "packet-flood", 4, renderPacket },
-  { "packet-expiring", 3, renderPacket },
+  { "enemy-request-runner", 4, renderEnemy },
+  { "enemy-request-runner-queued", 3, renderEnemy },
+  { "enemy-request-runner-processing", 4, renderEnemy },
+  { "enemy-burst-swarm", 4, renderEnemy },
+  { "enemy-expiring", 3, renderEnemy },
 
-  { "effect-message-spawn", 4, renderEffect },
-  { "effect-message-accepted", 4, renderEffect },
-  { "effect-message-queued", 4, renderEffect },
-  { "effect-worker-start", 4, renderEffect },
+  { "effect-request-spawn", 4, renderEffect },
+  { "effect-request-accepted", 4, renderEffect },
+  { "effect-request-buffered", 4, renderEffect },
+  { "effect-processor-start", 4, renderEffect },
   { "effect-ack-delivered", 6, renderEffect },
   { "effect-drop", 6, renderEffect },
   { "effect-timeout-expired", 6, renderEffect },
   { "effect-overflow", 6, renderEffect },
-  { "effect-backlog-saturation", 4, renderEffect },
-  { "effect-trust-loss", 4, renderEffect },
+  { "effect-pressure-saturation", 4, renderEffect },
+  { "effect-service-core-health-loss", 4, renderEffect },
   { "effect-budget-gain", 4, renderEffect },
   { "effect-wave-start", 6, renderEffect },
   { "effect-wave-end", 6, renderEffect },
 
   { "badge-api", 2, renderBadge },
   { "badge-queue", 3, renderBadge },
-  { "badge-worker", 3, renderBadge },
+  { "badge-processor", 3, renderBadge },
   { "badge-storage-exit", 3, renderBadge },
 
   { "ui-frame-hud", 2, renderUi },
-  { "ui-icon-trust", 3, renderUi },
+  { "ui-icon-service-core-health", 3, renderUi },
   { "ui-icon-budget", 3, renderUi },
-  { "ui-icon-backlog", 3, renderUi },
-  { "ui-meter-trust", 3, renderUi },
+  { "ui-icon-pressure", 3, renderUi },
+  { "ui-meter-service-core-health", 3, renderUi },
   { "ui-meter-budget", 3, renderUi },
-  { "ui-meter-backlog", 3, renderUi },
+  { "ui-meter-pressure", 3, renderUi },
   { "ui-button-start-wave", 3, renderUi },
   { "ui-button-build-queue", 3, renderUi },
-  { "ui-control-worker-count", 3, renderUi },
+  { "ui-control-processor-count", 3, renderUi },
   { "ui-recap-delivered", 3, renderUi },
   { "ui-recap-dropped", 3, renderUi },
-  { "ui-recap-backlog-peak", 3, renderUi },
+  { "ui-recap-pressure-peak", 3, renderUi },
 
   { "building-validation-gate-passing", 4, renderBuilding },
   { "building-validation-gate-rejecting", 4, renderBuilding },
@@ -2111,14 +2111,14 @@ local assets = {
   { "badge-constraint-safety", 3, renderBadge },
   { "badge-transaction-safety", 3, renderBadge },
 
-  { "packet-noise", 4, renderPacket },
-  { "packet-noise-rejected", 4, renderPacket },
-  { "packet-noise-quarantined", 4, renderPacket },
-  { "packet-replay-phantom", 4, renderPacket },
-  { "packet-replay-duplicate", 4, renderPacket },
-  { "packet-poison-boss", 6, renderPacket },
-  { "packet-poison-pinned", 6, renderPacket },
-  { "packet-poison-quarantined", 6, renderPacket },
+  { "enemy-noise", 4, renderEnemy },
+  { "enemy-noise-rejected", 4, renderEnemy },
+  { "enemy-noise-quarantined", 4, renderEnemy },
+  { "enemy-replay-phantom", 4, renderEnemy },
+  { "enemy-replay-duplicate", 4, renderEnemy },
+  { "enemy-poison-boss", 6, renderEnemy },
+  { "enemy-poison-pinned", 6, renderEnemy },
+  { "enemy-poison-quarantined", 6, renderEnemy },
 
   { "effect-noise-glitch", 6, renderEffect },
   { "effect-validation-reject", 6, renderEffect },
@@ -2156,23 +2156,23 @@ local assets = {
 
   { "character-gate-operator", 4, renderCharacter },
   { "character-queue-keeper", 4, renderCharacter },
-  { "character-worker-artificer", 4, renderCharacter },
+  { "character-processor-artificer", 4, renderCharacter },
   { "character-validation-scribe", 4, renderCharacter },
   { "character-db-warden", 4, renderCharacter },
   { "character-courier-runner", 4, renderCharacter },
   { "character-maintainer", 4, renderCharacter },
   { "character-gate-operator-portrait", 4, renderCharacterPortrait },
   { "character-queue-keeper-portrait", 4, renderCharacterPortrait },
-  { "character-worker-artificer-portrait", 4, renderCharacterPortrait },
+  { "character-processor-artificer-portrait", 4, renderCharacterPortrait },
   { "character-validation-scribe-portrait", 4, renderCharacterPortrait },
   { "character-db-warden-portrait", 4, renderCharacterPortrait },
   { "character-courier-runner-portrait", 4, renderCharacterPortrait },
   { "character-maintainer-portrait", 4, renderCharacterPortrait },
 
-  { "crowd-festival-idle", 4, renderCrowd },
-  { "crowd-festival-cheer", 4, renderCrowd },
-  { "crowd-festival-alarm", 4, renderCrowd },
-  { "crowd-festival-evacuate", 4, renderCrowd },
+  { "crew-core-idle", 4, renderCrowd },
+  { "crew-core-cheer", 4, renderCrowd },
+  { "crew-core-alarm", 4, renderCrowd },
+  { "crew-core-evacuate", 4, renderCrowd },
   { "crowd-queue-line", 4, renderCrowd },
   { "crowd-maintenance-crew", 4, renderCrowd },
 
@@ -2185,18 +2185,18 @@ local assets = {
   { "ambient-courier-kites", 4, renderAmbience },
   { "ambient-data-rain", 4, renderAmbience },
 
-  { "setpiece-festival-stage", 4, renderScene },
-  { "setpiece-message-fountain", 4, renderScene },
+  { "setpiece-service-console", 4, renderScene },
+  { "setpiece-request-router", 4, renderScene },
   { "setpiece-clock-bell-tower", 4, renderProp },
   { "setpiece-guild-notice-board", 4, renderProp },
   { "setpiece-archive-cart", 4, renderProp },
-  { "setpiece-debug-market-stall", 4, renderProp },
+  { "setpiece-debug-market-booth", 4, renderProp },
   { "setpiece-canal-bridge", 4, renderProp },
   { "setpiece-rooftop-relay", 4, renderProp },
   { "map-ambient-canal", 4, renderScene },
   { "map-market-corner", 4, renderScene },
   { "map-rooftop-shadow", 4, renderScene },
-  { "map-festival-skyline", 4, renderScene },
+  { "map-service-skyline", 4, renderScene },
 
   { "interaction-slot-hover", 4, renderInteraction },
   { "interaction-slot-selected", 4, renderInteraction },
@@ -2223,8 +2223,8 @@ local assets = {
   { "effect-perfect-wave", 6, renderInteraction },
   { "effect-near-miss-timeout", 6, renderInteraction },
   { "effect-system-recovered", 6, renderInteraction },
-  { "effect-crowd-trust-cheer", 6, renderInteraction },
-  { "effect-critical-trust-warning", 6, renderInteraction },
+  { "effect-crowd-core-cheer", 6, renderInteraction },
+  { "effect-critical-service-core-health-warning", 6, renderInteraction },
   { "effect-command-ping", 5, renderInteraction },
   { "effect-selection-ring", 5, renderInteraction },
   { "effect-camera-alert", 5, renderInteraction },

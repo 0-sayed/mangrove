@@ -23,8 +23,21 @@ const SPAWN_ASSET_REGION = {
   width: 48,
   height: 48
 } as const;
+const WORKER_TOWER_REGION = {
+  x: 392,
+  y: 178,
+  width: 92,
+  height: 52
+} as const;
+const COMBAT_SIGNAL_REGION = {
+  x: 360,
+  y: 150,
+  width: 360,
+  height: 180
+} as const;
 const MIN_CANVAS_VIEWPORT_COVERAGE = 0.72;
-const NORMAL_FLOW_TO_RECAP_ADVANCE_MS = 10_000;
+const NORMAL_FLOW_COMBAT_ADVANCE_MS = 3_200;
+const NORMAL_FLOW_TO_RECAP_ADVANCE_MS = 13_000;
 
 interface Rgb {
   readonly red: number;
@@ -153,6 +166,66 @@ async function countPixelsAwayFromColors(
   );
 }
 
+async function captureCanvasRegion(
+  canvasLocator: Locator,
+  region: {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+  }
+) {
+  return canvasLocator.evaluate((element, sampleRegion) => {
+    if (!(element instanceof HTMLCanvasElement)) {
+      throw new Error("Expected a canvas element.");
+    }
+
+    const tempCanvas = document.createElement("canvas");
+    tempCanvas.width = sampleRegion.width;
+    tempCanvas.height = sampleRegion.height;
+    const context = tempCanvas.getContext("2d");
+    if (!context) {
+      return [];
+    }
+
+    context.drawImage(
+      element,
+      sampleRegion.x,
+      sampleRegion.y,
+      sampleRegion.width,
+      sampleRegion.height,
+      0,
+      0,
+      tempCanvas.width,
+      tempCanvas.height
+    );
+
+    return Array.from(context.getImageData(0, 0, tempCanvas.width, tempCanvas.height).data);
+  }, region);
+}
+
+function countChangedPixels(
+  before: readonly number[],
+  after: readonly number[],
+  channelDistanceThreshold = 24
+) {
+  let changedPixels = 0;
+
+  for (let index = 0; index < Math.min(before.length, after.length); index += 4) {
+    const distance =
+      Math.abs((before[index] ?? 0) - (after[index] ?? 0)) +
+      Math.abs((before[index + 1] ?? 0) - (after[index + 1] ?? 0)) +
+      Math.abs((before[index + 2] ?? 0) - (after[index + 2] ?? 0)) +
+      Math.abs((before[index + 3] ?? 0) - (after[index + 3] ?? 0));
+
+    if (distance > channelDistanceThreshold) {
+      changedPixels += 1;
+    }
+  }
+
+  return changedPixels;
+}
+
 async function readBuildBudget(budgetMeter: Locator) {
   const text = await budgetMeter.textContent();
   const match = text?.match(/(?<budget>\d+)/);
@@ -178,7 +251,6 @@ test("renders the playable shell and accepts browser battlefield input", async (
   await page.goto("/");
   await expect(page.getByLabel("Battlefield HUD")).toBeVisible();
   await expect(page.getByText("Mangrove")).toHaveCount(0);
-  await expect(page.getByText("message-festival-v0")).toHaveCount(0);
   const gameCanvas = page.getByTestId("game-canvas");
   await expect(gameCanvas).toBeVisible();
   await expect(
@@ -202,7 +274,7 @@ test("renders the playable shell and accepts browser battlefield input", async (
     (initialCanvasBox.width * initialCanvasBox.height) / (viewportSize.width * viewportSize.height)
   ).toBeGreaterThan(MIN_CANVAS_VIEWPORT_COVERAGE);
   await expect(page.getByLabel("Development diagnostics")).toHaveCount(0);
-  await expect(page.getByLabel("Current objective")).toHaveCount(0);
+  await expect(page.getByLabel("Current objective")).toContainText("Protect Service Core");
   await expect(page.getByText("Trace the route")).toHaveCount(0);
   await expect(page.getByLabel("Build Budget")).toHaveAttribute(
     "data-tooltip",
@@ -241,6 +313,10 @@ test("renders the playable shell and accepts browser battlefield input", async (
       { timeout: 5_000 }
     )
     .toBeGreaterThan(80);
+  const processorPadPixelsBeforePlacement = await captureCanvasRegion(
+    battlefieldCanvas,
+    WORKER_TOWER_REGION
+  );
   const buildBudgetMeter = page.getByLabel("Build Budget");
   const budgetBeforePlacement = await readBuildBudget(buildBudgetMeter);
   const boundingBox = await battlefieldCanvas.boundingBox();
@@ -250,6 +326,13 @@ test("renders the playable shell and accepts browser battlefield input", async (
     throw new Error("Expected battlefield canvas to have a bounding box.");
   }
 
+  await expect(page.getByLabel("Component catalog")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Choose Request Processor (30)" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Choose Request Queue (25)" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Choose Load Balancer Gate (35)" })).toBeEnabled();
+  await page.getByRole("button", { name: "Choose Request Processor (30)" }).click();
+  await expect(page.getByLabel("Selected component info")).toContainText("Request Processor");
+
   await page.mouse.click(
     boundingBox.x + (WORKER_PAD_WORLD_POSITION.x / BATTLEFIELD_WIDTH) * boundingBox.width,
     boundingBox.y + (WORKER_PAD_WORLD_POSITION.y / BATTLEFIELD_HEIGHT) * boundingBox.height
@@ -257,9 +340,22 @@ test("renders the playable shell and accepts browser battlefield input", async (
   await expect
     .poll(() => readBuildBudget(buildBudgetMeter), { timeout: 5_000 })
     .toBe(budgetBeforePlacement - WORKER_TOWER_COST);
-  await expect(page.getByRole("button", { name: "Build Worker Tower (30)" })).toBeDisabled();
+  await expect
+    .poll(
+      async () =>
+        countChangedPixels(
+          processorPadPixelsBeforePlacement,
+          await captureCanvasRegion(battlefieldCanvas, WORKER_TOWER_REGION)
+        ),
+      {
+        timeout: 5_000
+      }
+    )
+    .toBeGreaterThan(120);
+  await expect(page.getByRole("button", { name: "Choose Request Processor (30)" })).toBeEnabled();
 
   await expect(page.getByRole("button", { name: "Start Normal Flow" })).toBeEnabled();
+  const combatPixelsBeforeWave = await captureCanvasRegion(battlefieldCanvas, COMBAT_SIGNAL_REGION);
 
   await page.keyboard.press("Space");
   await expect(page.getByLabel("Run phase")).toContainText("Wave");
@@ -267,7 +363,21 @@ test("renders the playable shell and accepts browser battlefield input", async (
   await expect(page.getByText("Watch pressure")).toHaveCount(0);
   await expect(page.getByText("wave-normal-flow")).toHaveCount(0);
 
-  await page.clock.fastForward(NORMAL_FLOW_TO_RECAP_ADVANCE_MS);
+  await page.clock.fastForward(NORMAL_FLOW_COMBAT_ADVANCE_MS);
+  await expect
+    .poll(async () => Number(await page.getByTestId("sim-tick").textContent()))
+    .toBeGreaterThan(25);
+  await expect
+    .poll(
+      () =>
+        captureCanvasRegion(battlefieldCanvas, COMBAT_SIGNAL_REGION).then((pixels) =>
+          countChangedPixels(combatPixelsBeforeWave, pixels)
+        ),
+      { timeout: 5_000 }
+    )
+    .toBeGreaterThan(240);
+
+  await page.clock.fastForward(NORMAL_FLOW_TO_RECAP_ADVANCE_MS - NORMAL_FLOW_COMBAT_ADVANCE_MS);
   await expect
     .poll(async () => Number(await page.getByTestId("sim-tick").textContent()))
     .toBeGreaterThan(90);

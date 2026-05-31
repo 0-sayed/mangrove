@@ -2,6 +2,7 @@ import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { Hud } from "@app/Hud";
+import { commandForBuildCardClick, type BuildPadMenuOption, type BuildPadMenuState } from "@app/build-menu";
 import {
   advanceRun,
   applyRunCommand,
@@ -30,12 +31,13 @@ describe("Hud", () => {
         controls={getRunControls(run.game)}
         runSpeed={1}
         onCommand={() => undefined}
+        onRestartLevel={() => undefined}
         onRunSpeedChange={() => undefined}
       />
     );
 
     for (const [label, tone] of [
-      ["Town Health", "town-health"],
+      ["Service Core Health", "service-core-health"],
       ["Build Budget", "build-budget"],
       ["Pressure", "pressure"]
     ] as const) {
@@ -56,23 +58,173 @@ describe("Hud", () => {
         controls={getRunControls(run.game)}
         runSpeed={1}
         onCommand={() => undefined}
+        onRestartLevel={() => undefined}
         onRunSpeedChange={() => undefined}
       />
     );
 
     expect(html).toContain("Start Normal Flow");
-    expect(html).toContain("Build Worker Tower (30)");
-    for (const removedLabel of [
-      "Trust",
-      "Backlog",
-      "Workers",
-      "Build Queue Hub",
-      "Start Opening Flow",
-      "Prepare",
-      "No wave"
-    ]) {
-      expect(html).not.toContain(removedLabel);
-    }
+    expect(html).toContain("Protect Service Core");
+    expect(html).toContain("Service Core Health");
+    expect(html).toContain("Build Budget");
+    expect(html).toContain("Pressure");
+  });
+
+  it("renders catalog-driven build cards with tower info", () => {
+    const run = createInitialRun(12345);
+    const html = renderToString(
+      <Hud
+        snapshot={toRunSnapshot(run)}
+        controls={getRunControls(run.game)}
+        runSpeed={1}
+        buildMenu={{
+          selectedTowerId: "request-queue",
+          sellOption: {
+            towerInstanceId: "request-queue@pad-queue-a#0",
+            refund: 18,
+            refundRate: 0.75
+          },
+          activeInfo: {
+            towerId: "request-queue",
+            displayName: "Request Queue",
+            shortName: "Queue",
+            role: "control",
+            iconAssetId: "building-queue-tower-filling",
+            summary: "Buffers burst traffic so processors get more time.",
+            effect: "Buffers up to 3 connected requests so processors can consume them.",
+            cost: 25,
+            range: 2.2,
+            work: 0,
+            cooldownTicks: 30,
+            canBuild: true,
+            isSelected: true,
+            isAllowedOnSelectedPad: true
+          },
+          options: [
+            {
+              towerId: "request-processor",
+              displayName: "Request Processor",
+              shortName: "Processor",
+              role: "processing",
+              iconAssetId: "building-request-processor-working",
+              summary: "Claims nearby requests and completes them as work.",
+              effect: "Claims and completes one basic request every 12 ticks.",
+              cost: 30,
+              range: 2.6,
+              work: 3,
+              cooldownTicks: 12,
+              canBuild: true,
+              isSelected: false,
+              isAllowedOnSelectedPad: true
+            },
+            {
+              towerId: "request-queue",
+              displayName: "Request Queue",
+              shortName: "Queue",
+              role: "control",
+              iconAssetId: "building-queue-tower-filling",
+              summary: "Buffers burst traffic so processors get more time.",
+              effect: "Buffers up to 3 connected requests so processors can consume them.",
+              cost: 25,
+              range: 2.2,
+              work: 0,
+              cooldownTicks: 30,
+              canBuild: true,
+              isSelected: true,
+              isAllowedOnSelectedPad: true
+            },
+            {
+              towerId: "load-balancer-gate",
+              displayName: "Load Balancer Gate",
+              shortName: "Balancer",
+              role: "routing",
+              iconAssetId: "building-ingress-tower-flowing",
+              summary: "Moves pressure toward healthier lanes.",
+              effect: "Routes new traffic at covered forks toward healthier downstream capacity.",
+              cost: 35,
+              range: 2.8,
+              work: 0,
+              cooldownTicks: 24,
+              canBuild: true,
+              isSelected: false,
+              isAllowedOnSelectedPad: true
+            }
+          ]
+        }}
+        onCommand={() => undefined}
+        onRestartLevel={() => undefined}
+        onRunSpeedChange={() => undefined}
+      />
+    );
+
+    expect(html).toContain("build-bar");
+    expect(html).toContain("aria-label=\"Component catalog\"");
+    expect(html).toContain("aria-label=\"Choose Request Processor (30)\"");
+    expect(html).toContain("aria-label=\"Choose Request Queue (25)\"");
+    expect(html).toContain("aria-label=\"Choose Load Balancer Gate (35)\"");
+    expect(html).toContain("aria-pressed=\"true\"");
+    expect(html).toContain(">Processor<");
+    expect(html).toContain(">Queue<");
+    expect(html).toContain(">Balancer<");
+    expect(html).toContain("Request Queue");
+    expect(html).toContain("Control");
+    expect(html).toContain("Buffers up to 3 connected requests so processors can consume them.");
+    expect(html).toContain("Range");
+    expect(html).toContain("Buffer");
+    expect(html).toContain("Release");
+    expect(html).toContain("Processor pull");
+    expect(html).toContain("Sell +18");
+    expect(html).toContain("75% refund");
+  });
+
+  it("builds immediately when a catalog card is clicked for a selected pad", () => {
+    const option: BuildPadMenuOption = {
+      towerId: "request-processor",
+      displayName: "Request Processor",
+      shortName: "Processor",
+      role: "processing",
+      iconAssetId: "building-request-processor-working",
+      summary: "Claims nearby requests and completes them as work.",
+      effect: "Claims and completes one basic request every 12 ticks.",
+      cost: 30,
+      range: 2.6,
+      work: 3,
+      cooldownTicks: 12,
+      canBuild: true,
+      isSelected: false,
+      isAllowedOnSelectedPad: true
+    };
+    const buildMenu: BuildPadMenuState = {
+      padId: "pad-processor-a",
+      options: [option]
+    };
+
+    expect(commandForBuildCardClick(buildMenu, option)).toEqual({
+      type: "BuildTower",
+      towerId: "request-processor",
+      padId: "pad-processor-a"
+    });
+    expect(commandForBuildCardClick({ options: [option] }, option)).toEqual({
+      type: "SetBuildIntent",
+      towerId: "request-processor"
+    });
+  });
+
+  it("renders a restart level control", () => {
+    const run = createInitialRun(12345);
+    const html = renderToString(
+      <Hud
+        snapshot={toRunSnapshot(run)}
+        controls={getRunControls(run.game)}
+        runSpeed={1}
+        onCommand={() => undefined}
+        onRestartLevel={() => undefined}
+        onRunSpeedChange={() => undefined}
+      />
+    );
+
+    expect(html).toContain("aria-label=\"Restart level\"");
+    expect(html).toContain("Restart Level");
   });
 
   it("uses custom HUD tooltips without native title popups", () => {
@@ -83,6 +235,7 @@ describe("Hud", () => {
         controls={getRunControls(run.game)}
         runSpeed={1}
         onCommand={() => undefined}
+        onRestartLevel={() => undefined}
         onRunSpeedChange={() => undefined}
       />
     );
@@ -118,6 +271,7 @@ describe("Hud", () => {
         controls={getRunControls(started.game)}
         runSpeed={1}
         onCommand={() => undefined}
+        onRestartLevel={() => undefined}
         onRunSpeedChange={() => undefined}
       />
     );
@@ -127,6 +281,7 @@ describe("Hud", () => {
         controls={getRunControls(recap.game)}
         runSpeed={1}
         onCommand={() => undefined}
+        onRestartLevel={() => undefined}
         onRunSpeedChange={() => undefined}
       />
     );
@@ -136,6 +291,7 @@ describe("Hud", () => {
         controls={getRunControls(completed.game)}
         runSpeed={1}
         onCommand={() => undefined}
+        onRestartLevel={() => undefined}
         onRunSpeedChange={() => undefined}
       />
     );
@@ -156,6 +312,7 @@ describe("Hud", () => {
         controls={getRunControls(run.game)}
         runSpeed={2}
         onCommand={() => undefined}
+        onRestartLevel={() => undefined}
         onRunSpeedChange={() => undefined}
       />
     );

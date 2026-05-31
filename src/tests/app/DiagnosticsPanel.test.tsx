@@ -15,8 +15,8 @@ describe("DiagnosticsPanel", () => {
     vi.stubEnv("VITE_MANGROVE_SHOW_DIAGNOSTICS", "true");
     const run = applyRunCommand(createInitialRun(12345), {
       type: "BuildTower",
-      towerId: "worker-tower",
-      padId: "pad-worker-a"
+      towerId: "request-processor",
+      padId: "pad-processor-a"
     });
 
     expect(renderToString(<DiagnosticsPanel snapshot={toRunSnapshot(run)} />)).toContain(

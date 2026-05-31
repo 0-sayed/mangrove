@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
 
 import type { Command } from "@content/schemas";
+import type { SimEvent } from "@sim/event-log";
 
 import {
   advanceRun,
   applyRunCommand,
   createInitialRun,
   getRunControls,
+  restartRun,
   RUN_TICK_INTERVAL_MS,
   toRunSnapshot,
   type GameRun
@@ -14,13 +16,18 @@ import {
 
 type GameRunAction =
   | { readonly type: "advance"; readonly ticks?: number }
-  | { readonly type: "command"; readonly command: Command };
+  | { readonly type: "command"; readonly command: Command }
+  | { readonly type: "restart" };
 
 const MAX_RUN_CATCH_UP_TICKS = 10;
 
 export const RUN_SPEED_OPTIONS = [0, 1, 2, 4] as const;
 
 export type RunSpeed = (typeof RUN_SPEED_OPTIONS)[number];
+
+export function selectRecentEvents(run: GameRun): readonly SimEvent[] {
+  return run.game.eventLog.events;
+}
 
 function calculateElapsedIntervalTicks(lastAdvanceTime: number, now: number) {
   return Math.max(1, Math.floor((now - lastAdvanceTime) / RUN_TICK_INTERVAL_MS));
@@ -59,6 +66,8 @@ function gameRunReducer(state: GameRun, action: GameRunAction): GameRun {
       return advanceRun(state, action.ticks ?? 1);
     case "command":
       return applyRunCommand(state, action.command);
+    case "restart":
+      return restartRun(state);
   }
 }
 
@@ -68,9 +77,14 @@ export function useGameRun() {
   const lastAdvanceTimeRef = useRef<number | undefined>(undefined);
 
   const snapshot = useMemo(() => toRunSnapshot(run), [run]);
+  const recentEvents = useMemo(() => selectRecentEvents(run), [run]);
   const controls = useMemo(() => getRunControls(run.game), [run.game]);
   const sendCommand = useCallback((command: Command) => {
     dispatch({ type: "command", command });
+  }, []);
+  const restartLevel = useCallback(() => {
+    dispatch({ type: "restart" });
+    setRunSpeed(1);
   }, []);
 
   useEffect(() => {
@@ -94,5 +108,5 @@ export function useGameRun() {
     };
   }, [controls.isAutoAdvancing, runSpeed]);
 
-  return { snapshot, controls, runSpeed, sendCommand, setRunSpeed };
+  return { snapshot, recentEvents, controls, runSpeed, sendCommand, restartLevel, setRunSpeed };
 }
