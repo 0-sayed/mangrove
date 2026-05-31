@@ -25,6 +25,7 @@ import {
   TD_VISUAL_ASSET_IDS,
   animationFrameConfigs
 } from "@game/gameplay-assets";
+import { recentEventsIndicateReset } from "@game/combat-effects";
 
 export interface BattlefieldSceneOptions {
   readonly map: MapDef;
@@ -112,6 +113,10 @@ export class BattlefieldScene extends Phaser.Scene {
 
   public setRecentEvents(recentEvents: readonly EventLogEvent[]): void {
     this.#recentEvents = schemaValidEvents(recentEvents);
+
+    if (recentEventsIndicateReset(this.#recentEvents)) {
+      this.#consumedEffectIds.clear();
+    }
 
     if (this.sys.isActive()) {
       this.renderCombatEffects();
