@@ -31,13 +31,13 @@ Base world:
 
 - Grass and plazas: warm greens, moss, soft stone, muted soil.
 - Buildings: wood, brass, slate, warm gray, muted roof accents.
-- Roads: readable stone, packed dirt, bridge, or festival path surfaces.
+- Roads: readable service routes, packed dirt, bridge, or plaza path surfaces.
 
 System state:
 
 - Normal enemies: cyan/blue highlights.
-- Queue/stall pressure: amber/orange.
-- Worker/throughput activity: green/teal.
+- Queue/buffer pressure: amber/orange.
+- Processor/throughput activity: green/teal.
 - Leaks and failures: red.
 - Malformed enemies: magenta/purple with jagged highlights.
 - Duplicate/retry effects: pale blue ghost trails.
@@ -50,7 +50,7 @@ Avoid one-note palettes. The game should not read as pure cyberpunk, pure mediev
 - Preferred tile grid: 32x32.
 - Buildings/towers: 2x2 or 2x3 tiles.
 - Enemies: readable 12-24 px cores depending on type.
-- Projectiles/effects: bigger than enemy cores, smaller than towers.
+- WorkSignals/effects: bigger than enemy cores, smaller than towers.
 - UI icons: 16x16 or 24x24.
 - Use integer scaling only.
 
@@ -60,8 +60,8 @@ Avoid one-note palettes. The game should not read as pure cyberpunk, pure mediev
 - Incident Portal must clearly be an enemy entrance.
 - Service Core must clearly be the thing being protected.
 - Build pads must look buildable and distinct from scenery.
-- Worker Tower must read as an active damage/processing tower.
-- Queue Snare must read as a stall/buffer, not a final vault.
+- Request Processor must read as an active work processor, not a cannon.
+- Request Queue must read as a queue/buffer, not a final vault.
 - Load Balancer Gate must read as a route splitter or junction controller.
 - Connection overlays must show useful influence without turning the battlefield into a diagram.
 - Enemies must be distinguishable by shape before color.
@@ -71,9 +71,9 @@ Avoid one-note palettes. The game should not read as pure cyberpunk, pure mediev
 
 All production gameplay assets should have at least one animated state.
 
-- Towers: idle, active, saturated/disabled states where relevant.
+- Components: idle, active, saturated/disabled states where relevant.
 - Enemies: movement loops and hit feedback.
-- Projectiles: short readable motion or beam effect.
+- Processing effects: short claim arc, local pulse, or completion ack; avoid weapon-style rays.
 - Leaks: clear impact at the Service Core.
 - UI icons/meters: event flashes for health loss, budget gain, pressure spikes.
 - Target playback: 8-12 fps.
@@ -84,18 +84,18 @@ Animation reflects simulator events; it never changes gameplay truth.
 
 - The first screen must show enemy route, build pads, and protected core.
 - Enemy direction must be readable without text.
-- Tower range and targeting must be visible during placement/selection.
-- Leaks must visually connect to Town Health loss.
+- Component range and targeting must be visible during placement/selection.
+- Leaks must visually connect to Service Core Health loss.
 - Budget gain must connect to enemy resolution.
-- Queue/stall and routing effects must be visible on the battlefield.
-- Decorations must stay lower contrast than active enemies, towers, projectiles, and leaks.
+- Queue/buffer and routing effects must be visible on the battlefield.
+- Decorations must stay lower contrast than active enemies, components, processing effects, and leaks.
 - Avoid large explanatory text inside the play screen.
 
 ## HUD Style
 
 - React owns the HUD.
 - HUD should feel like a compact pixel strategy-game panel.
-- Town Health and Pressure are prominent during waves.
+- Service Core Health and Pressure are prominent during waves.
 - Build Budget is prominent during build phases.
 - Tooltips explain controls briefly on hover.
 - Recaps reveal software terms after the wave.

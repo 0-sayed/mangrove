@@ -3,22 +3,23 @@ import {
   trafficSurgeLevel,
   trafficSurgeMap,
   trafficSurgeTowerDefs,
-  workerTowerDef
+  requestProcessorDef
 } from "@content/traffic-surge-level";
 import type { Command, SimSnapshot } from "@content/schemas";
 import { createGame, step, toSnapshot, type GameState } from "@sim/game";
 
-export const RUN_TICK_INTERVAL_MS = 100;
+export const RUN_TICK_INTERVAL_MS = 220;
 
 const DEFAULT_RUN_SEED = 12345;
-const WORKER_TOWER_ID = workerTowerDef.id;
-const WORKER_TOWER_PAD_ID = "pad-worker-a";
+const PROCESSOR_TOWER_ID = requestProcessorDef.id;
+const PROCESSOR_PAD_ID = "pad-processor-a";
 
 const PHASE_LABELS: Readonly<Record<GameState["phase"], string>> = {
   setup: "Build",
   wave: "Wave",
   recap: "Recap",
-  complete: "Complete"
+  complete: "Complete",
+  defeat: "Defeat"
 };
 
 export interface GameRun {
@@ -32,8 +33,8 @@ export interface RunControls {
   readonly nextWaveId?: string;
   readonly nextWaveLabel: string;
   readonly canStartNextWave: boolean;
-  readonly canBuildWorkerTower: boolean;
-  readonly workerTowerCost: number;
+  readonly canBuildProcessor: boolean;
+  readonly processorCost: number;
   readonly isAutoAdvancing: boolean;
 }
 
@@ -46,6 +47,10 @@ export function createInitialRun(seed = DEFAULT_RUN_SEED): GameRun {
     }),
     pendingCommands: []
   };
+}
+
+export function restartRun(run: GameRun): GameRun {
+  return createInitialRun(run.game.seed);
 }
 
 export function queueRunCommand(run: GameRun, command: Command): GameRun {
@@ -81,24 +86,33 @@ export function toRunSnapshot(run: GameRun): SimSnapshot {
 
 export function getRunControls(game: GameState): RunControls {
   const nextWave = game.config.waves.find((wave) => !game.completedWaveIds.includes(wave.id));
-  const workerTower = game.towerDefsById[WORKER_TOWER_ID];
-  const workerTowerCost = workerTower?.cost ?? 0;
-  const workerPadAvailable = !game.towers.some((tower) => tower.padId === WORKER_TOWER_PAD_ID);
+  const processor = game.towerDefsById[PROCESSOR_TOWER_ID];
+  const processorCost = processor?.cost ?? 0;
+  const processorPadAvailable = !game.towers.some((tower) => tower.padId === PROCESSOR_PAD_ID);
 
   return {
     phaseLabel: PHASE_LABELS[game.phase],
-    activeWaveLabel: game.activeWaveId ? labelWave(game, game.activeWaveId) : "Awaiting wave",
+    activeWaveLabel:
+      game.phase === "defeat"
+        ? "Core failed"
+        : game.activeWaveId
+          ? labelWave(game, game.activeWaveId)
+          : "Awaiting wave",
     ...(nextWave ? { nextWaveId: nextWave.id } : {}),
     nextWaveLabel: nextWave ? labelWave(game, nextWave.id) : "Complete",
     canStartNextWave: nextWave !== undefined && (game.phase === "setup" || game.phase === "recap"),
-    canBuildWorkerTower:
-      (game.phase === "setup" || game.phase === "recap") &&
-      workerTower !== undefined &&
-      workerPadAvailable &&
-      game.meters.buildBudget >= workerTowerCost,
-    workerTowerCost,
+    canBuildProcessor:
+      canModifyBuildout(game.phase) &&
+      processor !== undefined &&
+      processorPadAvailable &&
+      game.meters.buildBudget >= processorCost,
+    processorCost,
     isAutoAdvancing: game.phase === "wave"
   };
+}
+
+function canModifyBuildout(phase: GameState["phase"]): boolean {
+  return phase === "setup" || phase === "wave" || phase === "recap";
 }
 
 export function createStartNextWaveCommand(controls: RunControls): Command {
@@ -112,11 +126,11 @@ export function createStartNextWaveCommand(controls: RunControls): Command {
   };
 }
 
-export function createBuildWorkerTowerCommand(): Command {
+export function createBuildProcessorCommand(): Command {
   return {
     type: "BuildTower",
-    towerId: WORKER_TOWER_ID,
-    padId: WORKER_TOWER_PAD_ID
+    towerId: PROCESSOR_TOWER_ID,
+    padId: PROCESSOR_PAD_ID
   };
 }
 

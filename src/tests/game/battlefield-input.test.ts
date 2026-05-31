@@ -6,7 +6,11 @@ import {
   tdContractFixtureTowerDefs
 } from "@content/td-contract-fixture";
 import type { LevelConfig, MapDef, SimSnapshot, TowerDef } from "@content/schemas";
-import { buildPadCommandForWorldPoint, startNextWaveCommand } from "@game/battlefield-input";
+import {
+  buildPadCommandForWorldPoint,
+  buildPadSelectionCommandForWorldPoint,
+  startNextWaveCommand
+} from "@game/battlefield-input";
 import { buildPadWorldPosition } from "@game/battlefield-view";
 
 const baseSnapshot: SimSnapshot = {
@@ -15,7 +19,7 @@ const baseSnapshot: SimSnapshot = {
   meters: { townHealth: 20, buildBudget: 60, pressure: 0 },
   towers: [],
   enemies: [],
-  projectiles: [],
+  workSignals: [],
   alerts: [],
   buildIntent: {},
   selection: {},
@@ -47,7 +51,7 @@ const customMap: MapDef = {
       length: 5
     }
   ],
-  buildPads: [{ id: "pad-custom-worker", x: 2, y: 2, allowedTowerKinds: ["worker"] }],
+  buildPads: [{ id: "pad-custom-processor", x: 2, y: 2, allowedTowerKinds: ["processor"] }],
   portals: [{ id: "portal-custom", x: 0, y: 2 }],
   cores: [{ id: "core-custom", x: 5, y: 2 }]
 };
@@ -56,12 +60,12 @@ const customLevel: LevelConfig = {
   ...tdContractFixtureLevel,
   id: "custom-input-level",
   mapId: customMap.id,
-  availableTowerIds: ["custom-worker-tower"]
+  availableTowerIds: ["custom-request-processor"]
 };
 
-const customWorkerTower: TowerDef = {
+const customProcessorTower: TowerDef = {
   ...tdContractFixtureTowerDefs[0],
-  id: "custom-worker-tower",
+  id: "custom-request-processor",
   cost: 0
 };
 
@@ -71,7 +75,7 @@ function snapshotWith(overrides: Partial<SimSnapshot>): SimSnapshot {
     meters: overrides.meters ?? baseSnapshot.meters,
     towers: overrides.towers ?? baseSnapshot.towers,
     enemies: overrides.enemies ?? baseSnapshot.enemies,
-    projectiles: overrides.projectiles ?? baseSnapshot.projectiles,
+    workSignals: overrides.workSignals ?? baseSnapshot.workSignals,
     alerts: overrides.alerts ?? baseSnapshot.alerts,
     previews: overrides.previews ?? baseSnapshot.previews,
     ...overrides
@@ -119,10 +123,52 @@ describe("battlefield input commands", () => {
   it("does not start a wave while active or complete", () => {
     expect(startNextWaveCommand(snapshotWith({ phase: "wave" }))).toBe(undefined);
     expect(startNextWaveCommand(snapshotWith({ phase: "complete" }))).toBe(undefined);
+    expect(startNextWaveCommand(snapshotWith({ phase: "defeat" as const }))).toBe(undefined);
   });
 
-  it("maps a setup click on an empty worker pad to BuildTower", () => {
-    const point = buildPadWorldPosition(tdContractFixtureMap, "pad-worker-a");
+  it("maps a setup click on an empty build pad to pad selection", () => {
+    const point = buildPadWorldPosition(tdContractFixtureMap, "pad-processor-a");
+
+    expect(
+      buildPadSelectionCommandForWorldPoint(tdContractFixtureMap, baseSnapshot, point)
+    ).toEqual({ type: "SelectEntity", entityId: "pad-processor-a" });
+  });
+
+  it("maps a wave click on an empty build pad to pad selection", () => {
+    const point = buildPadWorldPosition(tdContractFixtureMap, "pad-processor-a");
+
+    expect(
+      buildPadSelectionCommandForWorldPoint(
+        tdContractFixtureMap,
+        snapshotWith({ phase: "wave" }),
+        point
+      )
+    ).toEqual({ type: "SelectEntity", entityId: "pad-processor-a" });
+  });
+
+  it("maps a setup click on an occupied build pad to tower selection", () => {
+    const point = buildPadWorldPosition(tdContractFixtureMap, "pad-processor-a");
+
+    expect(
+      buildPadSelectionCommandForWorldPoint(
+        tdContractFixtureMap,
+        snapshotWith({
+          towers: [
+            {
+              id: "request-processor@pad-processor-a#0",
+              towerId: "request-processor",
+              padId: "pad-processor-a",
+              cooldownRemainingTicks: 0
+            }
+          ]
+        }),
+        point
+      )
+    ).toEqual({ type: "SelectEntity", entityId: "request-processor@pad-processor-a#0" });
+  });
+
+  it("does not build from a pad click until a catalog tower is selected", () => {
+    const point = buildPadWorldPosition(tdContractFixtureMap, "pad-processor-a");
 
     expect(
       buildPadCommandForWorldPoint(
@@ -132,46 +178,66 @@ describe("battlefield input commands", () => {
         baseSnapshot,
         point
       )
-    ).toEqual({ type: "BuildTower", towerId: "worker-tower", padId: "pad-worker-a" });
-  });
-
-  it("maps a recap click on an empty worker pad to BuildTower", () => {
-    const point = buildPadWorldPosition(tdContractFixtureMap, "pad-worker-a");
-
-    expect(
-      buildPadCommandForWorldPoint(
-        tdContractFixtureLevel,
-        tdContractFixtureMap,
-        tdContractFixtureTowerDefs,
-        snapshotWith({ phase: "recap" }),
-        point
-      )
-    ).toEqual({ type: "BuildTower", towerId: "worker-tower", padId: "pad-worker-a" });
-  });
-
-  it("does not map build pad clicks during a wave, on occupied pads, or below cost", () => {
-    const point = buildPadWorldPosition(tdContractFixtureMap, "pad-worker-a");
-
-    expect(
-      buildPadCommandForWorldPoint(
-        tdContractFixtureLevel,
-        tdContractFixtureMap,
-        tdContractFixtureTowerDefs,
-        snapshotWith({ phase: "wave" }),
-        point
-      )
     ).toBe(undefined);
+  });
+
+  it("maps a setup click on an empty processor pad to the selected catalog tower", () => {
+    const point = buildPadWorldPosition(tdContractFixtureMap, "pad-processor-a");
+
+    expect(
+      buildPadCommandForWorldPoint(
+        tdContractFixtureLevel,
+        tdContractFixtureMap,
+        tdContractFixtureTowerDefs,
+        snapshotWith({ buildIntent: { towerId: "request-processor" } }),
+        point
+      )
+    ).toEqual({ type: "BuildTower", towerId: "request-processor", padId: "pad-processor-a" });
+  });
+
+  it("maps a recap click on an empty processor pad to BuildTower", () => {
+    const point = buildPadWorldPosition(tdContractFixtureMap, "pad-processor-a");
+
+    expect(
+      buildPadCommandForWorldPoint(
+        tdContractFixtureLevel,
+        tdContractFixtureMap,
+        tdContractFixtureTowerDefs,
+        snapshotWith({ phase: "recap", buildIntent: { towerId: "request-processor" } }),
+        point
+      )
+    ).toEqual({ type: "BuildTower", towerId: "request-processor", padId: "pad-processor-a" });
+  });
+
+  it("maps a wave click on an empty processor pad to BuildTower", () => {
+    const point = buildPadWorldPosition(tdContractFixtureMap, "pad-processor-a");
+
+    expect(
+      buildPadCommandForWorldPoint(
+        tdContractFixtureLevel,
+        tdContractFixtureMap,
+        tdContractFixtureTowerDefs,
+        snapshotWith({ phase: "wave", buildIntent: { towerId: "request-processor" } }),
+        point
+      )
+    ).toEqual({ type: "BuildTower", towerId: "request-processor", padId: "pad-processor-a" });
+  });
+
+  it("does not map build pad clicks on occupied pads or below cost", () => {
+    const point = buildPadWorldPosition(tdContractFixtureMap, "pad-processor-a");
+
     expect(
       buildPadCommandForWorldPoint(
         tdContractFixtureLevel,
         tdContractFixtureMap,
         tdContractFixtureTowerDefs,
         snapshotWith({
+          buildIntent: { towerId: "request-processor" },
           towers: [
             {
-              id: "worker-tower@pad-worker-a#0",
-              towerId: "worker-tower",
-              padId: "pad-worker-a",
+              id: "request-processor@pad-processor-a#0",
+              towerId: "request-processor",
+              padId: "pad-processor-a",
               cooldownRemainingTicks: 0
             }
           ]
@@ -184,21 +250,24 @@ describe("battlefield input commands", () => {
         tdContractFixtureLevel,
         tdContractFixtureMap,
         tdContractFixtureTowerDefs,
-        snapshotWith({ meters: { ...baseSnapshot.meters, buildBudget: 29 } }),
+        snapshotWith({
+          buildIntent: { towerId: "request-processor" },
+          meters: { ...baseSnapshot.meters, buildBudget: 29 }
+        }),
         point
       )
     ).toBe(undefined);
   });
 
   it("filters build commands by tower kind and level availability", () => {
-    const point = buildPadWorldPosition(customMap, "pad-custom-worker");
+    const point = buildPadWorldPosition(customMap, "pad-custom-processor");
 
     expect(
       buildPadCommandForWorldPoint(
         customLevel,
         customMap,
-        [{ ...customWorkerTower, kind: "queue" }],
-        baseSnapshot,
+        [{ ...customProcessorTower, kind: "queue" }],
+        snapshotWith({ buildIntent: { towerId: "custom-request-processor" } }),
         point
       )
     ).toBe(undefined);
@@ -206,22 +275,22 @@ describe("battlefield input commands", () => {
       buildPadCommandForWorldPoint(
         { ...customLevel, availableTowerIds: [] },
         customMap,
-        [customWorkerTower],
-        baseSnapshot,
+        [customProcessorTower],
+        snapshotWith({ buildIntent: { towerId: "custom-request-processor" } }),
         point
       )
     ).toBe(undefined);
   });
 
   it("does not map clicks just outside the pad hitbox", () => {
-    const point = buildPadWorldPosition(tdContractFixtureMap, "pad-worker-a");
+    const point = buildPadWorldPosition(tdContractFixtureMap, "pad-processor-a");
 
     expect(
       buildPadCommandForWorldPoint(
         tdContractFixtureLevel,
         tdContractFixtureMap,
         tdContractFixtureTowerDefs,
-        baseSnapshot,
+        snapshotWith({ buildIntent: { towerId: "request-processor" } }),
         { x: point.x + 44, y: point.y }
       )
     ).toBe(undefined);

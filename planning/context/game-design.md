@@ -10,6 +10,14 @@ Hard rule:
 
 - If a concept cannot become a tower, enemy trait, lane rule, resource, upgrade, or post-wave law, delay it.
 
+Detailed gameplay authoring lives in `planning/context/gameplay/`:
+
+- `mechanics-contract.md` for entity behavior, interaction rules, target priority, state machines, and gameplay constants.
+- `components.md` for buildable software defenses.
+- `threats.md` for enemy and pressure design.
+- `levels.md` for level roadmap and unlock order.
+- `waves.md` for per-level wave scripts and recap laws.
+
 ## Player Promise
 
 Defend a living production town from incident waves by building and upgrading a small software system.
@@ -30,10 +38,10 @@ Production Town uses classic tower-defense nouns in active gameplay:
 
 - **Roads:** fixed routes from incident portals to the protected core.
 - **Enemies:** incidents, requests, bursts, payloads, malformed traffic, duplicates, and outages as moving attackers.
-- **Towers:** deployable defenses on fixed build pads.
-- **Range and targeting:** towers automatically attack, slow, hold, route, reveal, or filter enemies inside their influence.
-- **Leaks:** enemies that reach the core reduce Town Health.
-- **Budget:** earned by resolving enemies and spent on towers/upgrades.
+- **Components:** deployable software defenses on fixed build pads.
+- **Range and targeting:** components automatically process, slow, hold, route, reveal, or filter enemies inside their influence.
+- **Leaks:** enemies that reach the core reduce Service Core Health.
+- **Budget:** earned by resolving enemies and spent on components/upgrades.
 - **Waves:** authored enemy compositions with preview information.
 - **Recap:** post-wave software law and performance result.
 
@@ -47,7 +55,7 @@ Purpose:
 
 - Prove the game reads as tower defense.
 - Teach throughput, buffering, and distribution through combat.
-- Preserve the backend theme without forcing the player to trace `API -> Queue -> Worker -> Storage`.
+- Preserve the backend theme without forcing the player to trace a fixed backend pipeline.
 
 Target:
 
@@ -56,7 +64,7 @@ Target:
 - One protected Service Core.
 - One main road with a later fork.
 - Three waves that each introduce one decision.
-- Three tower families.
+- Three component families.
 - Three meters.
 - Local single-player.
 
@@ -69,7 +77,7 @@ The map contains:
 - `incident-portal-1`: enemy spawn point.
 - `road-main`: visible road from portal to Service Core.
 - `service-core`: protected town heart.
-- `pad-worker-a` and `pad-queue-a`: build pads near the first bend.
+- `pad-processor-a` and `pad-queue-a`: build pads near the first bend.
 - `junction-lb-a`: fork unlocked after wave 2.
 - `pad-load-balancer-a`: build pad near the fork.
 
@@ -79,44 +87,36 @@ The player must understand from the first screen where enemies enter, where they
 
 | Resource | Gameplay meaning | Software shadow |
 | --- | --- | --- |
-| Town Health | Base life; falls when enemies leak | User trust, uptime, service health |
+| Service Core Health | Objective life; falls when enemies leak | User confidence, uptime, service health |
 | Build Budget | Spendable build/upgrade currency | Engineering budget and operational capacity |
-| Pressure | Current enemies, leak risk, and lane saturation | Load, backlog, incident pressure |
+| Pressure | Current enemies, leak risk, and lane saturation | Load and incident pressure |
 
-Use `Town Health` in game-facing UI. `Trust` may remain a recap/story term, but it should not be the primary in-wave label.
+Use game-facing meter names in the HUD. Runtime ids can keep stable names such as `townHealth` until a focused UI/content migration changes them.
 
-Prototype HUD terms to retire from primary in-wave UI:
-
-- `Prepare`
-- `No wave`
-- `Trust`
-- `Backlog`
-- `Start Opening Flow`
-- `Build Queue Hub`
-- `Workers`
-
-These labels belonged to the Message Festival prototype. Future HUD work should use tower-defense terms first and keep software terminology in hover, inspect, recap, or upgrade text.
+Those older labels belonged to the superseded prototype. Future HUD work should use tower-defense terms first and keep software terminology in hover, inspect, recap, or upgrade text.
 
 ### Towers
 
 | Tower | Combat job | Software shadow | First-slice rule |
 | --- | --- | --- | --- |
-| Worker Tower | Basic damage tower | Worker pool / consumer capacity | Attacks one enemy in range at a steady rate |
-| Queue Snare | Limited stall tower | Queue / broker / buffer | Holds a few enemies, then releases; overflows if overloaded |
+| Request Processor | Processing component | Processor pool / request processor capacity | Claims and completes one request in range at a steady rate |
+| Request Queue | Limited queue tower | Queue / broker / buffer | Buffers only when connected processors can consume queued work |
 | Load Balancer Gate | Routing tower / fork controller | Load balancing and target health | Splits enemies across lanes only when downstream capacity exists |
 
-The player builds towers; towers are not mandatory pipeline steps. A wave can pass a tower's range without needing to "enter" that building as a lifecycle stage.
+The player builds components; components are not mandatory pipeline steps. A wave can pass a component's range without needing to "enter" that building as a lifecycle stage.
 
 ### Component Connections
 
 Software components should feel connected through battlefield behavior, not through a fixed backend diagram.
 
-First-slice connection rules:
+First-slice connection rules are defined in detail by `planning/context/gameplay/mechanics-contract.md`.
 
-- **Coverage overlap:** Worker Towers become stronger decisions when their range overlaps a road segment held by Queue Snare.
-- **Stall window:** Queue Snare is valuable because it buys nearby damage towers time to resolve enemies.
+Summary:
+
+- **Coverage overlap:** Request Processors become stronger decisions when their range overlaps a road segment held by Request Queue.
+- **Queue window:** Request Queue is valuable because it buys nearby processors time to resolve enemies.
 - **Route influence:** Load Balancer Gate changes enemy lane pressure at a fork, but only helps when the destination lane has healthy tower coverage.
-- **Support readability:** Hovering or selecting a tower should show the road segments, build pads, or nearby towers it influences.
+- **Support readability:** Hovering or selecting a component should show the road segments, build pads, or nearby components it influences.
 - **Failure feedback:** If a component is isolated, overloaded, or routing into weak coverage, the game should show that risk before the next wave punishes it.
 
 The player should learn to build a defensive system, not a row of unrelated towers.
@@ -135,8 +135,8 @@ Enemies must move continuously along roads. Their position is path progress, not
 
 | Wave | Purpose | Player lesson | Expected counter |
 | --- | --- | --- | --- |
-| Normal Flow | Teach road, core, build pad, Worker Tower | Towers create throughput | Build/observe Worker Tower damage |
-| Burst Surge | Teach group pressure and stall value | Queues buy time, not infinite capacity | Add Queue Snare near Worker Tower |
+| Normal Flow | Teach road, core, build pad, Request Processor | Components create throughput | Build/observe Request Processor completion |
+| Burst Surge | Teach group pressure and queue value | Queues buy time, not infinite capacity | Add Request Queue near Request Processor |
 | Hot Shard | Teach uneven lane pressure | Distribution helps only with healthy capacity | Use Load Balancer Gate near fork |
 
 Waves may auto-start after a short build countdown once the player has built at least one tower. The player can still use an explicit start button during early development, but the target experience should not require manually invoking every wave forever.
@@ -147,8 +147,8 @@ Prioritize concepts that map cleanly to visible tower-defense verbs.
 
 | Software concept | Game expression | Priority |
 | --- | --- | --- |
-| Worker / consumer capacity | Basic damage tower and attack-rate upgrades | Early |
-| Queue / broker | Limited stall/buffer tower | Early |
+| Processor / consumer capacity | Request Processor throughput and processing-rate upgrades | Early |
+| Queue / broker | Limited queue/buffer tower | Early |
 | Load balancing | Fork/routing tower with health-aware distribution | Early |
 | Validation / API boundary | Filter checkpoint against malformed enemies | Soon |
 | Redis cache | Support tower that accelerates repeated known enemies | Soon |
@@ -167,7 +167,7 @@ Default rule:
 
 ## Retained Prototype Context
 
-The existing Message Festival/API pipeline work is not wasted. It proved:
+The existing prototype pipeline work is not wasted. It proved:
 
 - React + Phaser shell.
 - Deterministic TypeScript simulator.
@@ -176,13 +176,13 @@ The existing Message Festival/API pipeline work is not wasted. It proved:
 - HUD and Phaser rendering connection.
 - Custom generated atlas direction.
 
-But it is now a prototype/backstory, not the active gameplay contract. Future work should not extend the fixed `API -> Queue -> Worker -> Storage` lifecycle as the core loop.
+But it is now a prototype/backstory, not the active gameplay contract. Future work should not extend a fixed backend lifecycle as the core loop.
 
 ## Future Level Ideas
 
 ### Validation Checkpoint
 
-Malformed Glitches mix with Request Runners. A Validation Gate rejects bad traffic before it wastes Worker Tower shots. If tuned too strictly later, it can reject useful traffic.
+Malformed Glitches mix with Request Runners. A Validation Gate rejects bad traffic before it wastes processor capacity. If tuned too strictly later, it can reject useful traffic.
 
 Software law:
 
@@ -208,10 +208,10 @@ Software law:
 
 A build is on the corrected path only if:
 
-- The first screen shows roads, enemies, build pads, towers, and a protected core.
+- The first screen shows roads, enemies, build pads, components, and a protected core.
 - Enemies move along paths toward the core.
-- Towers act automatically by range or lane influence.
-- Leaks visibly damage Town Health.
+- Components act automatically by range or lane influence.
+- Leaks visibly damage Service Core Health.
 - The player earns/spends Build Budget.
 - Wave previews describe enemy pressure in game terms.
 - Software terms appear after play or in concise hover/inspect surfaces.

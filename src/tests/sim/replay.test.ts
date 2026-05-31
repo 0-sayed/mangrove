@@ -24,8 +24,8 @@ const replayOptions = {
 describe("TD sim replay", () => {
   it("replays the same command log to the same terminal hash", () => {
     const commandLog: readonly ReplayCommand[] = [
-      { tick: 0, command: { type: "SetBuildIntent", towerId: "worker-tower" } },
-      { tick: 1, command: { type: "BuildTower", towerId: "worker-tower", padId: "pad-worker-a" } },
+      { tick: 0, command: { type: "SetBuildIntent", towerId: "request-processor" } },
+      { tick: 1, command: { type: "BuildTower", towerId: "request-processor", padId: "pad-processor-a" } },
       { tick: 2, command: { type: "StartWave", waveId: "wave-normal-flow" } }
     ];
 
@@ -70,7 +70,7 @@ describe("TD sim replay", () => {
   });
 
   it("keeps command order as part of deterministic input", () => {
-    const setIntent: Command = { type: "SetBuildIntent", towerId: "worker-tower" };
+    const setIntent: Command = { type: "SetBuildIntent", towerId: "request-processor" };
     const clearIntent: Command = { type: "ClearBuildIntent" };
 
     const first = runReplay({
@@ -118,7 +118,7 @@ describe("TD sim replay", () => {
 
   it("replays with tower definitions, enemy definitions, and map deterministically", () => {
     const commandLog: readonly ReplayCommand[] = [
-      { tick: 0, command: { type: "BuildTower", towerId: "worker-tower", padId: "pad-worker-a" } },
+      { tick: 0, command: { type: "BuildTower", towerId: "request-processor", padId: "pad-processor-a" } },
       { tick: 1, command: { type: "StartWave", waveId: "wave-normal-flow" } }
     ];
 
@@ -141,15 +141,15 @@ describe("TD sim replay", () => {
     expect(first.state).toEqual(second.state);
     expect(first.state.towers).toEqual([
       {
-        id: "worker-tower@pad-worker-a#0",
-        towerId: "worker-tower",
-        padId: "pad-worker-a",
+        id: "request-processor@pad-processor-a#0",
+        towerId: "request-processor",
+        padId: "pad-processor-a",
         cooldownRemainingTicks: 12
       }
     ]);
   });
 
-  it("replays tower combat, stall, and routing deterministically", () => {
+  it("replays tower combat, queue, and routing deterministically", () => {
     const hotShardWave = trafficSurgeLevel.waves.find((wave) => wave.id === "wave-hot-shard");
 
     if (!hotShardWave) {
@@ -160,7 +160,7 @@ describe("TD sim replay", () => {
       ...trafficSurgeMap,
       buildPads: [
         ...trafficSurgeMap.buildPads,
-        { id: "pad-worker-relief", x: 9, y: 8, allowedTowerKinds: ["worker"] }
+        { id: "pad-processor-relief", x: 9, y: 8, allowedTowerKinds: ["processor"] }
       ]
     };
     const routingLevel: LevelConfig = {
@@ -169,8 +169,8 @@ describe("TD sim replay", () => {
       waves: [hotShardWave]
     };
     const commandLog: readonly ReplayCommand[] = [
-      { tick: 0, command: { type: "BuildTower", towerId: "worker-tower", padId: "pad-worker-relief" } },
-      { tick: 1, command: { type: "BuildTower", towerId: "queue-snare", padId: "pad-queue-a" } },
+      { tick: 0, command: { type: "BuildTower", towerId: "request-processor", padId: "pad-processor-relief" } },
+      { tick: 1, command: { type: "BuildTower", towerId: "request-queue", padId: "pad-queue-a" } },
       { tick: 2, command: { type: "BuildTower", towerId: "load-balancer-gate", padId: "pad-load-balancer-a" } },
       { tick: 3, command: { type: "StartWave", waveId: "wave-hot-shard" } }
     ];
@@ -191,8 +191,8 @@ describe("TD sim replay", () => {
     expect(first.hash).toBe(second.hash);
     expect(first.state).toEqual(second.state);
     expect(eventTypes).toContain("enemy.routed");
-    expect(eventTypes).toContain("enemy.stalled");
-    expect(eventTypes).toContain("tower.fired");
+    expect(eventTypes).toContain("request.queued");
+    expect(eventTypes).toContain("request.processed");
   });
 
   it("rejects negative replay duration", () => {

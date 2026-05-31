@@ -3,22 +3,21 @@ import type { CSSProperties } from "react";
 import type { Command, SimSnapshot } from "@content/schemas";
 import { atlasCssFrame } from "@game/gameplay-assets";
 
-import {
-  createBuildWorkerTowerCommand,
-  createStartNextWaveCommand,
-  type RunControls
-} from "./run-controller";
+import { commandForBuildCardClick, type BuildPadMenuState } from "./build-menu";
+import { createStartNextWaveCommand, type RunControls } from "./run-controller";
 import { RUN_SPEED_OPTIONS, type RunSpeed } from "./useGameRun";
 
 interface HudProps {
   readonly snapshot: SimSnapshot;
   readonly controls: RunControls;
   readonly runSpeed: RunSpeed;
+  readonly buildMenu?: BuildPadMenuState | undefined;
   readonly onCommand: (command: Command) => void;
+  readonly onRestartLevel: () => void;
   readonly onRunSpeedChange: (runSpeed: RunSpeed) => void;
 }
 
-type MeterTone = "town-health" | "build-budget" | "pressure";
+type MeterTone = "service-core-health" | "build-budget" | "pressure";
 
 interface MeterProps {
   readonly label: string;
@@ -29,6 +28,10 @@ interface MeterProps {
 
 interface HudIconProps {
   readonly tone: MeterTone;
+}
+
+interface CatalogIconProps {
+  readonly iconAssetId: string;
 }
 
 function HudIcon({ tone }: HudIconProps) {
@@ -46,6 +49,21 @@ function HudIcon({ tone }: HudIconProps) {
   return <span aria-hidden="true" className={`hud-icon hud-icon--${tone}`} style={style} />;
 }
 
+function CatalogIcon({ iconAssetId }: CatalogIconProps) {
+  const frame = atlasCssFrame(iconAssetId);
+  const style: CSSProperties & {
+    "--catalog-icon-image": string;
+    "--catalog-icon-position": string;
+    "--catalog-icon-size": string;
+  } = {
+    "--catalog-icon-image": `url(${frame.imageUrl})`,
+    "--catalog-icon-position": frame.backgroundPosition,
+    "--catalog-icon-size": frame.backgroundSize
+  };
+
+  return <span aria-hidden="true" className="build-card__icon" style={style} />;
+}
+
 function Meter({ label, tooltip, value, tone }: MeterProps) {
   return (
     <span className={`meter meter--${tone}`} aria-label={label} data-tooltip={tooltip}>
@@ -56,7 +74,50 @@ function Meter({ label, tooltip, value, tone }: MeterProps) {
   );
 }
 
-export function Hud({ snapshot, controls, runSpeed, onCommand, onRunSpeedChange }: HudProps) {
+function formatRole(role: string): string {
+  return role.slice(0, 1).toUpperCase() + role.slice(1);
+}
+
+function primaryComponentStat(option: {
+  readonly role: string;
+  readonly work: number;
+}): { readonly label: string; readonly value: string } {
+  if (option.role === "processing") {
+    return { label: "Work", value: String(option.work) };
+  }
+
+  if (option.role === "control") {
+    return { label: "Buffer", value: "3 slots" };
+  }
+
+  return { label: "Routing", value: "Health" };
+}
+
+function timingComponentStat(option: {
+  readonly role: string;
+  readonly cooldownTicks: number;
+}): { readonly label: string; readonly value: string } {
+  if (option.role === "control") {
+    return { label: "Release", value: "Processor pull" };
+  }
+
+  if (option.role === "routing") {
+    return { label: "Policy", value: "On spawn" };
+  }
+
+  return { label: "Cycle", value: `${String(option.cooldownTicks)} ticks` };
+}
+
+export function Hud({
+  snapshot,
+  controls,
+  runSpeed,
+  buildMenu,
+  onCommand,
+  onRestartLevel,
+  onRunSpeedChange
+}: HudProps) {
+  const sellOption = buildMenu?.sellOption;
   const startWaveButtonLabel = controls.canStartNextWave
     ? `Start ${controls.nextWaveLabel}`
     : controls.isAutoAdvancing
@@ -66,6 +127,9 @@ export function Hud({ snapshot, controls, runSpeed, onCommand, onRunSpeedChange 
   return (
     <section className="hud" aria-label="Battlefield HUD">
       <div className="hud__status" aria-label="Run status">
+        <span aria-label="Current objective" data-tooltip="Keep traffic from leaking into the core.">
+          Protect Service Core
+        </span>
         <span aria-label="Run phase" data-tooltip="Current run step.">
           {controls.phaseLabel}
         </span>
@@ -79,10 +143,10 @@ export function Hud({ snapshot, controls, runSpeed, onCommand, onRunSpeedChange 
 
       <div className="meters" aria-label="Core meters">
         <Meter
-          label="Town Health"
-          tooltip={METER_TOOLTIPS["town-health"]}
+          label="Service Core Health"
+          tooltip={METER_TOOLTIPS["service-core-health"]}
           value={snapshot.meters.townHealth}
-          tone="town-health"
+          tone="service-core-health"
         />
         <Meter
           label="Build Budget"
@@ -129,25 +193,90 @@ export function Hud({ snapshot, controls, runSpeed, onCommand, onRunSpeedChange 
         </span>
         <span
           className="tooltip-anchor"
-          data-tooltip="Place a worker tower on the first available worker pad."
+          data-tooltip="Restart this level from the first build phase."
         >
           <button
             type="button"
-            disabled={!controls.canBuildWorkerTower}
-            onClick={() => {
-              onCommand(createBuildWorkerTowerCommand());
-            }}
+            aria-label="Restart level"
+            onClick={onRestartLevel}
           >
-            {`Build Worker Tower (${String(controls.workerTowerCost)})`}
+            Restart Level
           </button>
         </span>
       </div>
+
+      {buildMenu ? (
+        <div
+          className={`build-bar${buildMenu.activeInfo ? " build-bar--has-info" : ""}`}
+          aria-label="Component catalog"
+        >
+          <div className="build-bar__cards" role="group" aria-label="Buildable components">
+            {buildMenu.options.map((option) => (
+              <button
+                key={option.towerId}
+                type="button"
+                className={`build-card${option.isSelected ? " build-card--selected" : ""}`}
+                aria-label={`Choose ${option.displayName} (${String(option.cost)})`}
+                aria-pressed={option.isSelected}
+                disabled={!option.canBuild}
+                onClick={() => {
+                  onCommand(commandForBuildCardClick(buildMenu, option));
+                }}
+              >
+                <CatalogIcon iconAssetId={option.iconAssetId} />
+                <span>{option.shortName}</span>
+                <strong>{option.cost}</strong>
+              </button>
+            ))}
+          </div>
+
+          {buildMenu.activeInfo ? (
+            <aside className="component-info" aria-label="Selected component info">
+              <div>
+                <h2>{buildMenu.activeInfo.displayName}</h2>
+                <span>{formatRole(buildMenu.activeInfo.role)}</span>
+              </div>
+              <p>{buildMenu.activeInfo.summary}</p>
+              <p>{buildMenu.activeInfo.effect}</p>
+              <dl>
+                <div>
+                  <dt>Range</dt>
+                  <dd>{buildMenu.activeInfo.range.toFixed(1)}</dd>
+                </div>
+                <div>
+                  <dt>{primaryComponentStat(buildMenu.activeInfo).label}</dt>
+                  <dd>{primaryComponentStat(buildMenu.activeInfo).value}</dd>
+                </div>
+                <div>
+                  <dt>{timingComponentStat(buildMenu.activeInfo).label}</dt>
+                  <dd>{timingComponentStat(buildMenu.activeInfo).value}</dd>
+                </div>
+              </dl>
+              {sellOption ? (
+                <button
+                  type="button"
+                  className="component-info__sell"
+                  data-tooltip={`${String(Math.round(sellOption.refundRate * 100))}% refund`}
+                  onClick={() => {
+                    onCommand({
+                      type: "SellTower",
+                      towerInstanceId: sellOption.towerInstanceId
+                    });
+                  }}
+                >
+                  {`Sell +${String(sellOption.refund)}`}
+                </button>
+              ) : null}
+            </aside>
+          ) : null}
+        </div>
+      ) : null}
     </section>
   );
 }
 
 const METER_TOOLTIPS: Readonly<Record<MeterTone, string>> = {
-  "town-health": "Town durability. Falls when traffic leaks through defenses.",
+  "service-core-health": "Service Core durability. Falls when traffic leaks through defenses.",
   "build-budget": "Build currency. Earned from waves and spent on towers.",
   pressure: "Incoming traffic pressure from the current wave."
 };

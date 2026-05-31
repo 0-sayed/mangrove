@@ -30,16 +30,16 @@ const requestRunner = requireEnemyDef("request-runner");
 const burstSwarm = requireEnemyDef("burst-swarm");
 const heavyPayload = requireEnemyDef("heavy-payload");
 
-const workerTower: SnapshotTower = {
-  id: "worker-tower@pad-worker-a#0",
-  towerId: "worker-tower",
-  padId: "pad-worker-a",
+const processorTower: SnapshotTower = {
+  id: "request-processor@pad-processor-a#0",
+  towerId: "request-processor",
+  padId: "pad-processor-a",
   cooldownRemainingTicks: 0
 };
 
-const queueSnare: SnapshotTower = {
-  id: "queue-snare@pad-queue-a#1",
-  towerId: "queue-snare",
+const requestQueue: SnapshotTower = {
+  id: "request-queue@pad-queue-a#1",
+  towerId: "request-queue",
   padId: "pad-queue-a",
   cooldownRemainingTicks: 0
 };
@@ -59,7 +59,7 @@ describe("tower targeting helpers", () => {
     expect(enemyMatchesTowerTargets(requestRunner, ["heavy"])).toBe(false);
   });
 
-  it("scores path coverage from nearby worker and queue capacity", () => {
+  it("scores path coverage from nearby processor and queue capacity", () => {
     const enemies: readonly SnapshotEnemy[] = [
       {
         id: "request-runner#0",
@@ -74,12 +74,16 @@ describe("tower targeting helpers", () => {
     const score = scorePathCoverage({
       map: trafficSurgeMap,
       pathId: "road-main",
-      towers: [workerTower, queueSnare],
+      towers: [processorTower, requestQueue],
       towerDefsById,
       enemies
     });
 
-    expect(score).toBeCloseTo(1 * (100 / 12) + 1.5 - 1);
+    const processorDef = towerDefsById[processorTower.towerId];
+
+    expect(score).toBeCloseTo(
+      (processorDef?.combat.work ?? 0) * (100 / (processorDef?.combat.cooldownTicks ?? 1)) + 1.5 - 1
+    );
   });
 
   it("derives weak coverage for paths at or below zero once towers exist", () => {
@@ -122,12 +126,12 @@ describe("tower targeting helpers", () => {
     expect(
       deriveConnectionPreviews({
         map: trafficSurgeMap,
-        towers: [workerTower, queueSnare, loadBalancer],
+        towers: [processorTower, requestQueue, loadBalancer],
         towerDefsById,
         enemies
       })
     ).toEqual([
-      { sourceId: queueSnare.id, targetIds: [workerTower.id], kind: "stall-window" },
+      { sourceId: requestQueue.id, targetIds: [processorTower.id], kind: "buffer-window" },
       { sourceId: loadBalancer.id, targetIds: ["road-main", "road-relief"], kind: "route-influence" },
       { sourceId: "road-relief", targetIds: ["road-relief"], kind: "weak-coverage" }
     ]);

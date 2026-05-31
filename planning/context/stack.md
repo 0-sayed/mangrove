@@ -149,7 +149,7 @@ React may create build intent from HUD controls. Phaser may update hover/selecti
 - `map`
 - `towers`
 - `enemies`
-- `projectiles`
+- `workSignals`
 - `effects`
 - `wave`
 - `connections`
@@ -168,15 +168,15 @@ React may create build intent from HUD controls. Phaser may update hover/selecti
 - Enemy spawned.
 - Enemy moved or path progress changed.
 - Tower built.
-- Tower targeted.
-- Projectile fired.
-- Enemy damaged.
+- Component targeted.
+- Processor work claimed.
+- Enemy processed.
 - Enemy slowed/held/routed.
 - Component influence changed.
 - Weak coverage or overload warning changed.
 - Enemy resolved.
 - Enemy leaked.
-- Town Health changed.
+- Service Core Health changed.
 - Budget changed.
 - Wave started.
 - Wave ended.
@@ -189,12 +189,12 @@ Suggested simulator systems:
 - `PathSystem`: moves enemies along authored paths.
 - `TowerSystem`: finds targets and applies tower effects.
 - `ConnectionSystem`: derives coverage overlap, support links, route influence, and weak-coverage warnings from towers, pads, paths, and active enemies.
-- `ProjectileSystem`: resolves visible attacks and hit timing where needed.
-- `LeakSystem`: damages Town Health when enemies reach the Service Core.
+- `EffectSystem`: resolves visible processing, buffer, routing, and hit timing where needed.
+- `LeakSystem`: reduces Service Core Health when enemies reach the Service Core.
 - `EconomySystem`: awards and spends Build Budget.
 - `PressureSystem`: derives pressure from enemy count, lane risk, and near-leaks.
 
-Delay backend-pipeline systems such as `QueueSystem` and `WorkerSystem` as literal lifecycle stages. Their concepts reappear as tower families: Queue Snare and Worker Tower.
+Delay backend-pipeline systems as literal lifecycle stages. Their concepts reappear as player-built components: Request Queue and Request Processor.
 
 ## Render Contract
 
@@ -203,8 +203,8 @@ Phaser owns:
 - Map drawing.
 - Road/path rendering.
 - Enemy sprites moving along paths.
-- Tower sprites and attack animations.
-- Projectiles, hit effects, leak effects, and range previews.
+- Component sprites and active animations.
+- Processing, buffer, routing, leak effects, and range previews.
 - Pointer input over the battlefield.
 
 React owns:
@@ -236,7 +236,7 @@ Do not commit review screenshots, GIFs, demo scenes, or temporary QA exports.
 Use the smallest test that proves the change:
 
 - Content/schema tests for level, map, tower, enemy, and wave definitions.
-- Simulator tests for deterministic movement, targeting, damage, leaks, rewards, and wave end.
+- Simulator tests for deterministic movement, targeting, work, leaks, rewards, and wave end.
 - React tests for HUD/build controls.
 - Phaser/browser smoke tests for visible canvas, HUD, no blocking console errors, and nonblank battlefield.
 
@@ -244,7 +244,7 @@ Browser smoke should verify the play screen reads as tower defense: visible road
 
 ## Migration Boundary
 
-Current runtime still contains the Message Festival prototype. The safe course is:
+Current runtime still contains some superseded prototype scaffolding. The safe course is:
 
 1. Keep T013 asset/render work as prototype evidence.
 2. Land the planning correction.

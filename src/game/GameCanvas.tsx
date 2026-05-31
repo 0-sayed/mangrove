@@ -2,7 +2,11 @@ import Phaser from "phaser";
 import { useEffect, useRef, type PointerEvent } from "react";
 
 import type { Command, LevelConfig, MapDef, SimSnapshot, TowerDef } from "@content/schemas";
-import { buildPadCommandForWorldPoint } from "@game/battlefield-input";
+import type { SimEvent } from "@sim/event-log";
+import {
+  buildPadCommandForWorldPoint,
+  buildPadSelectionCommandForWorldPoint
+} from "@game/battlefield-input";
 import { BATTLEFIELD_VIEW } from "@game/battlefield-view";
 import { BattlefieldScene } from "@game/BattlefieldScene";
 import { clientPointToWorldPoint } from "@game/pointer-transform";
@@ -12,13 +16,15 @@ export interface GameCanvasProps {
   readonly map: MapDef;
   readonly towerDefs: readonly TowerDef[];
   readonly snapshot: SimSnapshot;
+  readonly recentEvents: readonly SimEvent[];
   readonly onCommand: (command: Command) => void;
 }
 
-export function GameCanvas({ level, map, towerDefs, snapshot, onCommand }: GameCanvasProps) {
+export function GameCanvas({ level, map, towerDefs, snapshot, recentEvents, onCommand }: GameCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const sceneRef = useRef<BattlefieldScene | null>(null);
   const latestSnapshotRef = useRef(snapshot);
+  const latestRecentEventsRef = useRef(recentEvents);
   const latestOnCommandRef = useRef(onCommand);
 
   useEffect(() => {
@@ -30,6 +36,11 @@ export function GameCanvas({ level, map, towerDefs, snapshot, onCommand }: GameC
     latestOnCommandRef.current = onCommand;
   }, [onCommand]);
 
+  useEffect(() => {
+    latestRecentEventsRef.current = recentEvents;
+    sceneRef.current?.setRecentEvents(recentEvents);
+  }, [recentEvents]);
+
   const handlePointerDown = (event: PointerEvent<HTMLElement>) => {
     const canvas = event.currentTarget.querySelector("canvas");
 
@@ -37,13 +48,10 @@ export function GameCanvas({ level, map, towerDefs, snapshot, onCommand }: GameC
       return;
     }
 
-    const command = buildPadCommandForWorldPoint(
-      level,
-      map,
-      towerDefs,
-      latestSnapshotRef.current,
-      clientPointToWorldPoint(canvas.getBoundingClientRect(), event)
-    );
+    const worldPoint = clientPointToWorldPoint(canvas.getBoundingClientRect(), event);
+    const command =
+      buildPadCommandForWorldPoint(level, map, towerDefs, latestSnapshotRef.current, worldPoint) ??
+      buildPadSelectionCommandForWorldPoint(map, latestSnapshotRef.current, worldPoint);
 
     if (command) {
       latestOnCommandRef.current(command);
@@ -59,6 +67,7 @@ export function GameCanvas({ level, map, towerDefs, snapshot, onCommand }: GameC
       map,
       towerDefs,
       snapshot: latestSnapshotRef.current,
+      recentEvents: latestRecentEventsRef.current,
       onCommand: (command) => {
         latestOnCommandRef.current(command);
       }

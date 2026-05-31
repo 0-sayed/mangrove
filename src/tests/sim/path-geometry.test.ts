@@ -36,8 +36,8 @@ const forkMap: MapDef = {
     }
   ],
   buildPads: [
-    { id: "pad-worker", x: 5, y: 4, allowedTowerKinds: ["worker"] },
-    { id: "pad-far", x: 9, y: 0, allowedTowerKinds: ["worker"] }
+    { id: "pad-processor", x: 5, y: 4, allowedTowerKinds: ["processor"] },
+    { id: "pad-far", x: 9, y: 0, allowedTowerKinds: ["processor"] }
   ],
   portals: [{ id: "portal", x: 0, y: 5 }],
   cores: [{ id: "core", x: 9, y: 5 }]

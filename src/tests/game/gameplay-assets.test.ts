@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   FIRST_PLAYABLE_ANIMATION_IDS,
   GAMEPLAY_ATLAS,
+  TD_VISUAL_ASSET_IDS,
   animationFrameConfigs,
   animationFrameNames,
   atlasCssFrame,
@@ -23,55 +24,56 @@ describe("gameplay asset registry", () => {
       "map-lane-traffic",
       "map-lane-job",
       "map-lane-data",
-      "map-spawn-festival-gate",
-      "map-exit-storage-fixed",
+      "map-incident-portal",
+      "map-service-core",
       "map-build-slot-ingress",
-      "map-build-slot-worker",
+      "map-build-slot-processor",
       "map-build-slot-queue",
       "map-placement-preview-valid",
       "map-placement-preview-invalid",
       "building-ingress-tower-flowing",
       "building-ingress-tower-saturated",
       "building-ingress-tower-dropping",
-      "building-worker-tower-idle",
-      "building-worker-tower-working",
-      "building-worker-tower-saturated",
+      "building-request-processor-idle",
+      "building-request-processor-working",
+      "building-request-processor-saturated",
       "building-queue-tower-empty",
       "building-queue-tower-filling",
       "building-queue-tower-backing-up",
       "building-queue-tower-overflowing",
-      "packet-useful",
-      "packet-useful-queued",
-      "packet-useful-processing",
-      "packet-flood",
-      "packet-expiring",
-      "effect-message-spawn",
-      "effect-message-accepted",
-      "effect-message-queued",
-      "effect-worker-start",
+      "enemy-request-runner",
+      "enemy-request-runner-queued",
+      "enemy-request-runner-processing",
+      "enemy-burst-swarm",
+      "enemy-expiring",
+      "effect-request-spawn",
+      "effect-request-accepted",
+      "effect-request-buffered",
+      "effect-processor-start",
       "effect-ack-delivered",
       "effect-drop",
       "effect-timeout-expired",
       "effect-overflow",
       "effect-pressure-saturation",
-      "effect-town-health-loss",
+      "effect-service-core-health-loss",
+      "effect-selection-ring",
       "effect-budget-gain",
       "effect-wave-start",
       "effect-wave-end",
       "badge-api",
       "badge-queue",
-      "badge-worker",
+      "badge-processor",
       "badge-storage-exit",
       "ui-frame-hud",
-      "ui-icon-town-health",
+      "ui-icon-service-core-health",
       "ui-icon-budget",
       "ui-icon-pressure",
-      "ui-meter-town-health",
+      "ui-meter-service-core-health",
       "ui-meter-budget",
       "ui-meter-pressure",
       "ui-button-start-wave",
       "ui-button-build-queue",
-      "ui-control-worker-count",
+      "ui-control-processor-count",
       "ui-recap-delivered",
       "ui-recap-dropped",
       "ui-recap-pressure-peak"
@@ -91,7 +93,7 @@ describe("gameplay asset registry", () => {
   });
 
   it("builds Phaser animation frame configs from atlas frame names", () => {
-    expect(animationFrameConfigs("packet-useful")).toEqual([
+    expect(animationFrameConfigs("enemy-request-runner")).toEqual([
       { key: GAMEPLAY_ATLAS.key, frame: "gameplay-atlas 74.aseprite" },
       { key: GAMEPLAY_ATLAS.key, frame: "gameplay-atlas 75.aseprite" },
       { key: GAMEPLAY_ATLAS.key, frame: "gameplay-atlas 76.aseprite" },
@@ -100,9 +102,9 @@ describe("gameplay asset registry", () => {
   });
 
   it("exposes atlas slices for React HUD icons", () => {
-    expect(atlasCssFrame("ui-icon-town-health")).toMatchObject({
+    expect(atlasCssFrame("ui-icon-service-core-health")).toMatchObject({
       imageUrl: GAMEPLAY_ATLAS.imageUrl,
-      backgroundPosition: "-360px -504px",
+      backgroundPosition: "-264px -504px",
       backgroundSize: "600px 576px",
       width: 24,
       height: 24,
@@ -115,5 +117,26 @@ describe("gameplay asset registry", () => {
     expect(() => animationFrameNames("missing-asset")).toThrow(
       "Missing gameplay animation missing-asset"
     );
+  });
+
+  it("maps required TD renderer roles to atlas-backed visual ids", () => {
+    expect(Object.values(TD_VISUAL_ASSET_IDS)).toEqual(
+      expect.arrayContaining([
+        "building-request-processor-working",
+        "building-queue-tower-filling",
+        "building-ingress-tower-flowing",
+        "enemy-request-runner",
+        "effect-processor-start",
+        "effect-ack-delivered",
+        "effect-request-buffered",
+        "effect-service-core-health-loss",
+        "effect-pressure-saturation",
+        "effect-selection-ring"
+      ])
+    );
+
+    for (const animationId of Object.values(TD_VISUAL_ASSET_IDS)) {
+      expect(animationFrameNames(animationId).length).toBeGreaterThan(0);
+    }
   });
 });

@@ -14,10 +14,10 @@ describe("sim state hash", () => {
   it("preserves array order because command order is gameplay input", () => {
     const first = [
       { type: "StartWave", waveId: "wave-normal-flow" },
-      { type: "BuildTower", towerId: "worker-tower", padId: "pad-worker-a" }
+      { type: "BuildTower", towerId: "request-processor", padId: "pad-processor-a" }
     ];
     const second = [
-      { type: "BuildTower", towerId: "worker-tower", padId: "pad-worker-a" },
+      { type: "BuildTower", towerId: "request-processor", padId: "pad-processor-a" },
       { type: "StartWave", waveId: "wave-normal-flow" }
     ];
 
