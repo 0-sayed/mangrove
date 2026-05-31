@@ -7,7 +7,7 @@ const PositiveNumberSchema = Type.Number({ exclusiveMinimum: 0 });
 const PositiveIntegerSchema = Type.Integer({ minimum: 1 });
 const GridPointSchema = Type.Object({ x: Type.Number(), y: Type.Number() }, { additionalProperties: false });
 
-const TowerKindSchema = Type.Union([Type.Literal("worker"), Type.Literal("queue"), Type.Literal("load-balancer")]);
+const TowerKindSchema = Type.Union([Type.Literal("processor"), Type.Literal("queue"), Type.Literal("load-balancer")]);
 
 const EnemyKindSchema = Type.Union([Type.Literal("request-runner"), Type.Literal("burst-swarm"), Type.Literal("heavy-payload")]);
 
@@ -15,7 +15,19 @@ const PressureLevelSchema = Type.Union([Type.Literal("low"), Type.Literal("mediu
 
 const TargetTagSchema = Type.Union([Type.Literal("ground"), Type.Literal("swarm"), Type.Literal("heavy")]);
 
-const SimPhaseSchema = Type.Union([Type.Literal("setup"), Type.Literal("wave"), Type.Literal("recap"), Type.Literal("complete")]);
+const TowerRoleSchema = Type.Union([
+  Type.Literal("processing"),
+  Type.Literal("control"),
+  Type.Literal("routing")
+]);
+
+const SimPhaseSchema = Type.Union([
+  Type.Literal("setup"),
+  Type.Literal("wave"),
+  Type.Literal("recap"),
+  Type.Literal("complete"),
+  Type.Literal("defeat")
+]);
 
 const PathDefSchema = Type.Object(
   {
@@ -54,8 +66,19 @@ const MapDefSchema = Type.Object(
 
 const TowerCombatSchema = Type.Object(
   {
-    damage: NonNegativeNumberSchema,
+    work: NonNegativeNumberSchema,
     cooldownTicks: PositiveIntegerSchema
+  },
+  { additionalProperties: false }
+);
+
+const TowerCatalogSchema = Type.Object(
+  {
+    shortName: Type.String({ minLength: 1 }),
+    role: TowerRoleSchema,
+    iconAssetId: Type.String({ minLength: 1 }),
+    summary: Type.String({ minLength: 1 }),
+    effect: Type.String({ minLength: 1 })
   },
   { additionalProperties: false }
 );
@@ -69,6 +92,7 @@ const TowerDefSchema = Type.Object(
     range: NonNegativeNumberSchema,
     targets: Type.Array(TargetTagSchema, { minItems: 1 }),
     combat: TowerCombatSchema,
+    catalog: TowerCatalogSchema,
     softwareShadow: Type.String({ minLength: 1 })
   },
   { additionalProperties: false }
@@ -162,6 +186,7 @@ const LevelConfigSchema = Type.Object(
 const CommandSchema = Type.Union([
   Type.Object({ type: Type.Literal("StartWave"), waveId: IdSchema }, { additionalProperties: false }),
   Type.Object({ type: Type.Literal("BuildTower"), towerId: IdSchema, padId: IdSchema }, { additionalProperties: false }),
+  Type.Object({ type: Type.Literal("SellTower"), towerInstanceId: IdSchema }, { additionalProperties: false }),
   Type.Object({ type: Type.Literal("SetBuildIntent"), towerId: IdSchema }, { additionalProperties: false }),
   Type.Object({ type: Type.Literal("ClearBuildIntent") }, { additionalProperties: false }),
   Type.Object({ type: Type.Literal("SelectEntity"), entityId: IdSchema }, { additionalProperties: false }),
@@ -185,9 +210,10 @@ const ConnectionPreviewSchema = Type.Object(
     targetIds: Type.Array(IdSchema, { minItems: 1 }),
     kind: Type.Union([
       Type.Literal("coverage-overlap"),
-      Type.Literal("stall-window"),
+      Type.Literal("buffer-window"),
       Type.Literal("weak-coverage"),
       Type.Literal("overload-warning"),
+      Type.Literal("no-consumer"),
       Type.Literal("route-influence"),
       Type.Literal("support-aura")
     ])
@@ -213,12 +239,13 @@ const SnapshotEnemySchema = Type.Object(
     progress: Type.Number({ minimum: 0 }),
     health: NonNegativeNumberSchema,
     status: Type.Union([Type.Literal("active"), Type.Literal("resolved"), Type.Literal("leaked")]),
-    stallRemainingTicks: Type.Optional(Type.Integer({ minimum: 0 }))
+    queuedByTowerInstanceId: Type.Optional(IdSchema),
+    queuedAtTick: Type.Optional(Type.Integer({ minimum: 0 }))
   },
   { additionalProperties: false }
 );
 
-const SnapshotProjectileSchema = Type.Object(
+const SnapshotWorkSignalSchema = Type.Object(
   {
     id: IdSchema,
     towerInstanceId: IdSchema,
@@ -244,7 +271,7 @@ const SimSnapshotSchema = Type.Object(
     meters: SnapshotMetersSchema,
     towers: Type.Array(SnapshotTowerSchema),
     enemies: Type.Array(SnapshotEnemySchema),
-    projectiles: Type.Array(SnapshotProjectileSchema),
+    workSignals: Type.Array(SnapshotWorkSignalSchema),
     alerts: Type.Array(Type.String({ minLength: 1 })),
     buildIntent: BuildIntentSchema,
     selection: SelectionStateSchema,
@@ -288,13 +315,16 @@ const SimEventSchema = Type.Union([
   Type.Object(
     {
       tick: Type.Integer({ minimum: 0 }),
-      type: Type.Literal("tower.fired"),
+      type: Type.Literal("request.processed"),
       towerInstanceId: IdSchema,
       towerId: IdSchema,
       enemyInstanceId: IdSchema,
       enemyId: IdSchema,
-      damage: NonNegativeNumberSchema,
-      projectileId: IdSchema
+      pathId: IdSchema,
+      progress: Type.Number({ minimum: 0, maximum: 1 }),
+      work: NonNegativeNumberSchema,
+      workSignalId: IdSchema,
+      sourceQueueTowerInstanceId: Type.Optional(IdSchema)
     },
     { additionalProperties: false }
   ),
@@ -313,10 +343,12 @@ const SimEventSchema = Type.Union([
   Type.Object(
     {
       tick: Type.Integer({ minimum: 0 }),
-      type: Type.Literal("enemy.stalled"),
-      towerInstanceId: IdSchema,
-      enemyInstanceId: IdSchema,
-      durationTicks: PositiveIntegerSchema
+	      type: Type.Literal("request.queued"),
+	      towerInstanceId: IdSchema,
+	      enemyInstanceId: IdSchema,
+	      capacity: PositiveIntegerSchema,
+	      pathId: Type.Optional(IdSchema),
+	      progress: Type.Optional(Type.Number({ minimum: 0 }))
     },
     { additionalProperties: false }
   ),
@@ -336,6 +368,17 @@ const SimEventSchema = Type.Union([
   ),
   Type.Object(
     { tick: Type.Integer({ minimum: 0 }), type: Type.Literal("tower.built"), towerId: IdSchema, padId: IdSchema },
+    { additionalProperties: false }
+  ),
+  Type.Object(
+    {
+      tick: Type.Integer({ minimum: 0 }),
+      type: Type.Literal("tower.sold"),
+      towerInstanceId: IdSchema,
+      towerId: IdSchema,
+      padId: IdSchema,
+      refund: NonNegativeNumberSchema
+    },
     { additionalProperties: false }
   ),
   Type.Object(

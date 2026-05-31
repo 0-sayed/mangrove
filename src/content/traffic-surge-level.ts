@@ -1,4 +1,5 @@
 import type { EnemyDef, LevelConfig, MapDef, TowerDef, WaveDef } from "@content/schemas";
+import { towerCatalogFor } from "@content/software-components";
 
 export const trafficSurgeMap: MapDef = {
   id: "map-traffic-surge-at-the-gate",
@@ -34,34 +35,43 @@ export const trafficSurgeMap: MapDef = {
     }
   ],
   buildPads: [
-    { id: "pad-worker-a", x: 4, y: 2, allowedTowerKinds: ["worker"] },
-    { id: "pad-queue-a", x: 5, y: 4, allowedTowerKinds: ["queue"] },
-    { id: "pad-load-balancer-a", x: 8, y: 5, allowedTowerKinds: ["load-balancer"] }
+    { id: "pad-processor-a", x: 4, y: 2, allowedTowerKinds: ["processor", "queue", "load-balancer"] },
+    { id: "pad-queue-a", x: 5, y: 4, allowedTowerKinds: ["processor", "queue", "load-balancer"] },
+    { id: "pad-load-balancer-a", x: 8, y: 5, allowedTowerKinds: ["processor", "queue", "load-balancer"] },
+    { id: "pad-service-core-a", x: 13, y: 4, allowedTowerKinds: ["processor", "queue", "load-balancer"] }
   ],
   portals: [{ id: "incident-portal-1", x: 0, y: 5 }],
   cores: [{ id: "service-core", x: 15, y: 6 }]
 };
 
-export const workerTowerDef: TowerDef = {
-  id: "worker-tower",
-  kind: "worker",
-  displayName: "Worker Tower",
+export const requestProcessorDef: TowerDef = {
+  id: "request-processor",
+  kind: "processor",
+  displayName: "Request Processor",
   cost: 30,
   range: 2.6,
   targets: ["ground"],
-  combat: { damage: 1, cooldownTicks: 12 },
-  softwareShadow: "Consumer capacity"
+  combat: { work: 3, cooldownTicks: 12 },
+  catalog: towerCatalogFor("request-processor"),
+  softwareShadow: "Processor pool / request processing capacity"
 };
 
-export const queueSnareDef: TowerDef = {
-  id: "queue-snare",
+export const requestQueueDef: TowerDef = {
+  id: "request-queue",
   kind: "queue",
-  displayName: "Queue Snare",
+  displayName: "Request Queue",
   cost: 25,
   range: 2.2,
   targets: ["ground", "swarm"],
-  combat: { damage: 0, cooldownTicks: 30 },
-  softwareShadow: "Buffer capacity that buys nearby workers time"
+  combat: { work: 0, cooldownTicks: 1 },
+  catalog: {
+    shortName: "Queue",
+    role: "control",
+    iconAssetId: "building-queue-tower-filling",
+    summary: "Buffers burst traffic so processors get more time.",
+    effect: "Buffers up to 3 connected requests so processors can consume them."
+  },
+  softwareShadow: "Buffer capacity that buys nearby processors time"
 };
 
 export const loadBalancerGateDef: TowerDef = {
@@ -71,11 +81,18 @@ export const loadBalancerGateDef: TowerDef = {
   cost: 35,
   range: 2.8,
   targets: ["ground", "heavy"],
-  combat: { damage: 0, cooldownTicks: 24 },
+  combat: { work: 0, cooldownTicks: 24 },
+  catalog: {
+    shortName: "Balancer",
+    role: "routing",
+    iconAssetId: "building-ingress-tower-flowing",
+    summary: "Moves pressure toward healthier lanes.",
+    effect: "Routes new traffic at covered forks toward healthier downstream capacity."
+  },
   softwareShadow: "Traffic distribution toward healthier capacity"
 };
 
-export const trafficSurgeTowerDefs = [workerTowerDef, queueSnareDef, loadBalancerGateDef] as const;
+export const trafficSurgeTowerDefs = [requestProcessorDef, requestQueueDef, loadBalancerGateDef] as const;
 
 const requestRunnerDef: EnemyDef = {
   id: "request-runner",
@@ -130,7 +147,7 @@ const burstSurgeWave: WaveDef = {
   preview: {
     enemyKinds: ["request-runner", "burst-swarm"],
     pressure: "medium",
-    hint: "A swarm arrives fast enough that a queue stall buys time."
+    hint: "A swarm arrives fast enough that queue buffering buys time."
   },
   spawns: [
     { tick: 0, enemyId: requestRunnerDef.id, pathId: "road-main", count: 8, intervalTicks: 14 },
@@ -167,14 +184,14 @@ export const trafficSurgeLevel: LevelConfig = {
   waves: [normalFlowWave, burstSurgeWave, hotShardWave],
   recapLaws: [
     {
-      id: "law-worker-throughput",
+      id: "law-processor-throughput",
       afterWaveId: normalFlowWave.id,
       text: "Throughput is capacity placed close to demand, not a label on a diagram."
     },
     {
       id: "law-queue-buys-time",
       afterWaveId: burstSurgeWave.id,
-      text: "Queues absorb bursts so workers can recover, but every buffer has a limit."
+      text: "Queues absorb bursts only when connected processors can consume the buffered work."
     },
     {
       id: "law-load-balancing-needs-health",

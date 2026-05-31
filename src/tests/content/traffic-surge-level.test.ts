@@ -3,12 +3,12 @@ import { describe, expect, it } from "vitest";
 import { bootstrapLevel } from "@content/bootstrap-level";
 import {
   loadBalancerGateDef,
-  queueSnareDef,
+  requestQueueDef,
   trafficSurgeEnemyDefs,
   trafficSurgeLevel,
   trafficSurgeMap,
   trafficSurgeTowerDefs,
-  workerTowerDef
+  requestProcessorDef
 } from "@content/traffic-surge-level";
 import { validateEnemyDef, validateLevelConfig, validateMapDef, validateTowerDef } from "@content/schemas";
 
@@ -32,15 +32,17 @@ describe("Traffic Surge At The Gate content", () => {
     expect(trafficSurgeMap.portals).toEqual([{ id: "incident-portal-1", x: 0, y: 5 }]);
     expect(trafficSurgeMap.cores).toEqual([{ id: "service-core", x: 15, y: 6 }]);
     expect(trafficSurgeMap.paths.map((path) => path.id)).toEqual(["road-main", "road-relief"]);
+    const flexibleTowerKinds = ["processor", "queue", "load-balancer"] as const;
     expect(trafficSurgeMap.buildPads).toEqual([
-      { id: "pad-worker-a", x: 4, y: 2, allowedTowerKinds: ["worker"] },
-      { id: "pad-queue-a", x: 5, y: 4, allowedTowerKinds: ["queue"] },
-      { id: "pad-load-balancer-a", x: 8, y: 5, allowedTowerKinds: ["load-balancer"] }
+      { id: "pad-processor-a", x: 4, y: 2, allowedTowerKinds: flexibleTowerKinds },
+      { id: "pad-queue-a", x: 5, y: 4, allowedTowerKinds: flexibleTowerKinds },
+      { id: "pad-load-balancer-a", x: 8, y: 5, allowedTowerKinds: flexibleTowerKinds },
+      { id: "pad-service-core-a", x: 13, y: 4, allowedTowerKinds: flexibleTowerKinds }
     ]);
 
     expect(trafficSurgeTowerDefs.map((tower) => tower.displayName)).toEqual([
-      "Worker Tower",
-      "Queue Snare",
+      "Request Processor",
+      "Request Queue",
       "Load Balancer Gate"
     ]);
     expect(trafficSurgeEnemyDefs.map((enemy) => enemy.displayName)).toEqual([
@@ -109,15 +111,70 @@ describe("Traffic Surge At The Gate content", () => {
     }
   });
 
-  it("places pads for first-level tower-defense decisions", () => {
-    const workerPad = trafficSurgeMap.buildPads.find((pad) => pad.id === "pad-worker-a");
+  it("lets the starter processor visibly resolve a basic request in one work cycle", () => {
+    const requestRunner = trafficSurgeEnemyDefs.find((enemyDef) => enemyDef.id === "request-runner");
+
+    expect(requestRunner).toBeDefined();
+    expect(requestProcessorDef.combat.work).toBeGreaterThanOrEqual(requestRunner?.maxHealth ?? 0);
+  });
+
+  it("places flexible pads for first-level tower-defense decisions", () => {
+    const processorPad = trafficSurgeMap.buildPads.find((pad) => pad.id === "pad-processor-a");
     const queuePad = trafficSurgeMap.buildPads.find((pad) => pad.id === "pad-queue-a");
     const loadBalancerPad = trafficSurgeMap.buildPads.find((pad) => pad.id === "pad-load-balancer-a");
+    const serviceCorePad = trafficSurgeMap.buildPads.find((pad) => pad.id === "pad-service-core-a");
 
-    expect(workerPad).toMatchObject({ allowedTowerKinds: ["worker"] });
-    expect(queuePad).toMatchObject({ allowedTowerKinds: ["queue"] });
-    expect(loadBalancerPad).toMatchObject({ allowedTowerKinds: ["load-balancer"] });
-    expect(workerTowerDef.range + queueSnareDef.range).toBeGreaterThanOrEqual(4);
+    expect(processorPad?.allowedTowerKinds).toEqual(["processor", "queue", "load-balancer"]);
+    expect(queuePad?.allowedTowerKinds).toEqual(["processor", "queue", "load-balancer"]);
+    expect(loadBalancerPad?.allowedTowerKinds).toEqual(["processor", "queue", "load-balancer"]);
+    expect(serviceCorePad).toEqual({
+      id: "pad-service-core-a",
+      x: 13,
+      y: 4,
+      allowedTowerKinds: ["processor", "queue", "load-balancer"]
+    });
+    expect(Math.hypot((serviceCorePad?.x ?? 0) - 15, (serviceCorePad?.y ?? 0) - 6)).toBeLessThanOrEqual(3);
+    expect(requestProcessorDef.range + requestQueueDef.range).toBeGreaterThanOrEqual(4);
     expect(loadBalancerGateDef.range).toBeGreaterThanOrEqual(2.5);
+  });
+
+  it("describes tower catalog entries for build UI and component info", () => {
+    expect(
+      trafficSurgeTowerDefs.map((towerDef) => ({
+        id: towerDef.id,
+        catalog: towerDef.catalog
+      }))
+    ).toEqual([
+      {
+        id: "request-processor",
+        catalog: {
+          shortName: "Processor",
+          role: "processing",
+          iconAssetId: "building-request-processor-working",
+          summary: "Claims nearby requests and completes them as work.",
+          effect: "Claims and completes one basic request every 12 ticks."
+        }
+      },
+      {
+        id: "request-queue",
+        catalog: {
+          shortName: "Queue",
+          role: "control",
+          iconAssetId: "building-queue-tower-filling",
+          summary: "Buffers burst traffic so processors get more time.",
+          effect: "Buffers up to 3 connected requests so processors can consume them."
+        }
+      },
+      {
+        id: "load-balancer-gate",
+        catalog: {
+          shortName: "Balancer",
+          role: "routing",
+          iconAssetId: "building-ingress-tower-flowing",
+          summary: "Moves pressure toward healthier lanes.",
+          effect: "Routes new traffic at covered forks toward healthier downstream capacity."
+        }
+      }
+    ]);
   });
 });

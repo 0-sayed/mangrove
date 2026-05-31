@@ -1,14 +1,34 @@
 import type { ConnectionPreview, EnemyDef, MapDef, SimSnapshot, TowerDef } from "@content/schemas";
 import { pathIdsCoveredByPad, sharedPortalCorePathIds } from "@sim/path-geometry";
 
-export const QUEUE_SNARE_CAPACITY = 3;
-export const QUEUE_SNARE_DURATION_TICKS = 6;
-export const TOWER_DEFAULT_PROJECTILE_PROGRESS = 1;
+export const REQUEST_QUEUE_CAPACITY = 3;
+export const TOWER_DEFAULT_WORK_SIGNAL_PROGRESS = 1;
 
 type SnapshotTower = SimSnapshot["towers"][number];
 type SnapshotEnemy = SimSnapshot["enemies"][number];
 type TargetTag = TowerDef["targets"][number];
 type TowerDefsById = Readonly<Record<string, TowerDef>>;
+
+function hasConnectedProcessor(
+  map: MapDef,
+  queue: SnapshotTower,
+  queueDef: TowerDef,
+  towers: readonly SnapshotTower[],
+  towerDefsById: TowerDefsById
+): boolean {
+  const queuePathIds = coveredPathIdsForTower(map, queue, queueDef);
+
+  return towers.some((candidate) => {
+    const candidateDef = towerDefsById[candidate.towerId];
+
+    return (
+      candidateDef?.kind === "processor" &&
+      coveredPathIdsForTower(map, candidate, candidateDef).some((pathId) =>
+        queuePathIds.includes(pathId)
+      )
+    );
+  });
+}
 
 export function enemyMatchesTowerTargets(enemyDef: EnemyDef, targets: readonly TargetTag[]): boolean {
   return targets.some((target) => {
@@ -54,11 +74,11 @@ export function scorePathCoverage({
       return score;
     }
 
-    if (towerDef.kind === "worker") {
-      return score + towerDef.combat.damage * (100 / towerDef.combat.cooldownTicks);
+    if (towerDef.kind === "processor") {
+      return score + towerDef.combat.work * (100 / towerDef.combat.cooldownTicks);
     }
 
-    if (towerDef.kind === "queue") {
+    if (towerDef.kind === "queue" && hasConnectedProcessor(map, tower, towerDef, towers, towerDefsById)) {
       return score + 1.5;
     }
 
@@ -144,29 +164,30 @@ export function deriveConnectionPreviews({
     const coveredPathIds = coveredPathIdsForTower(map, tower, towerDef);
 
     if (towerDef.kind === "queue") {
-      const workerTargetIds = towers
+      const processorTargetIds = towers
         .filter((candidate) => {
           const candidateDef = towerDefsById[candidate.towerId];
 
           return (
-            candidateDef?.kind === "worker" &&
+            candidateDef?.kind === "processor" &&
             coveredPathIdsForTower(map, candidate, candidateDef).some((pathId) => coveredPathIds.includes(pathId))
           );
         })
         .map((candidate) => candidate.id);
 
-      if (workerTargetIds.length > 0) {
-        previews.push({ sourceId: tower.id, targetIds: workerTargetIds, kind: "stall-window" });
+      if (processorTargetIds.length > 0) {
+        previews.push({ sourceId: tower.id, targetIds: processorTargetIds, kind: "buffer-window" });
+      } else if (coveredPathIds.length > 0) {
+        previews.push({ sourceId: tower.id, targetIds: coveredPathIds, kind: "no-consumer" });
       }
 
-      const stalledEnemyCount = enemies.filter(
+      const queuedEnemyCount = enemies.filter(
         (enemy) =>
           enemy.status === "active" &&
-          (enemy.stallRemainingTicks ?? 0) > 0 &&
-          coveredPathIds.includes(enemy.pathId)
+          enemy.queuedByTowerInstanceId === tower.id
       ).length;
 
-      if (stalledEnemyCount >= QUEUE_SNARE_CAPACITY) {
+      if (queuedEnemyCount >= REQUEST_QUEUE_CAPACITY) {
         previews.push({ sourceId: tower.id, targetIds: coveredPathIds, kind: "overload-warning" });
       }
     }

@@ -32,7 +32,7 @@ const validPathDef = {
   length: 12
 };
 
-const validBuildPadDef: BuildPadDef = { id: "pad-worker-a", x: 4, y: 3, allowedTowerKinds: ["worker"] };
+const validBuildPadDef: BuildPadDef = { id: "pad-processor-a", x: 4, y: 3, allowedTowerKinds: ["processor"] };
 
 const validMapDef = {
   id: "map-traffic-surge-contract",
@@ -48,13 +48,20 @@ const validMapDef = {
 };
 
 const validTowerDef = {
-  id: "worker-tower",
-  kind: "worker",
-  displayName: "Worker Tower",
+  id: "request-processor",
+  kind: "processor",
+  displayName: "Request Processor",
   cost: 30,
   range: 2.5,
   targets: ["ground"],
-  combat: { damage: 1, cooldownTicks: 12 },
+  combat: { work: 1, cooldownTicks: 12 },
+  catalog: {
+    shortName: "Processor",
+    role: "processing",
+    iconAssetId: "building-request-processor-working",
+    summary: "Claims nearby requests and completes them as work.",
+    effect: "Claims and completes one basic request every 12 ticks."
+  },
   softwareShadow: "Consumer capacity"
 };
 
@@ -89,13 +96,13 @@ const validLevelConfig = {
     buildBudget: 60,
     pressure: 0
   },
-  availableTowerIds: ["worker-tower"],
+  availableTowerIds: ["request-processor"],
   waves: [validWaveDef],
   recapLaws: [
     {
-      id: "law-worker-throughput",
+      id: "law-processor-throughput",
       afterWaveId: "wave-normal-flow",
-      text: "Workers turn queued work into completed work, but only within capacity."
+      text: "Request Processors turn queued work into completed work, but only within capacity."
     }
   ]
 };
@@ -111,7 +118,7 @@ describe("TD content and runtime schemas", () => {
     expect(validateLevelConfig(validLevelConfig).ok).toBe(true);
   });
 
-  it("rejects prototype Message Festival vocabulary", () => {
+  it("rejects superseded prototype vocabulary", () => {
     expect(validateTowerDef({ ...validTowerDef, kind: ["queue", "hub"].join("-") }).ok).toBe(false);
     expect(
       validateLevelConfig({
@@ -120,7 +127,7 @@ describe("TD content and runtime schemas", () => {
           budget: 50,
           [["tr", "ust"].join("")]: 100,
           [["back", "log"].join("")]: 0,
-          [["worker", "Count"].join("")]: 1
+          [["processor", "Count"].join("")]: 1
         }
       }).ok
     ).toBe(false);
@@ -135,28 +142,29 @@ describe("TD content and runtime schemas", () => {
 
   it("accepts TD commands and rejects removed prototype commands", () => {
     expect(validateCommand({ type: "StartWave", waveId: "wave-normal-flow" }).ok).toBe(true);
-    expect(validateCommand({ type: "BuildTower", towerId: "worker-tower", padId: "pad-worker-a" }).ok).toBe(true);
-    expect(validateCommand({ type: "SetBuildIntent", towerId: "worker-tower" }).ok).toBe(true);
+    expect(validateCommand({ type: "BuildTower", towerId: "request-processor", padId: "pad-processor-a" }).ok).toBe(true);
+    expect(validateCommand({ type: "SellTower", towerInstanceId: "request-processor@pad-processor-a#0" }).ok).toBe(true);
+    expect(validateCommand({ type: "SetBuildIntent", towerId: "request-processor" }).ok).toBe(true);
     expect(validateCommand({ type: "ClearBuildIntent" }).ok).toBe(true);
     expect(validateCommand({ type: "SelectEntity", entityId: "tower-1" }).ok).toBe(true);
     expect(validateCommand({ type: "ClearSelection" }).ok).toBe(true);
-    expect(validateCommand({ type: "SetHover", entityId: "pad-worker-a" }).ok).toBe(true);
+    expect(validateCommand({ type: "SetHover", entityId: "pad-processor-a" }).ok).toBe(true);
     expect(validateCommand({ type: "ClearHover" }).ok).toBe(true);
-    expect(validateCommand({ type: ["Set", "Worker", "Count"].join(""), count: 2 }).ok).toBe(false);
+    expect(validateCommand({ type: ["Set", "Processor", "Count"].join(""), count: 2 }).ok).toBe(false);
   });
 
   it("accepts build, selection, hover, range, connection, and wave preview state", () => {
-    expect(validateBuildIntent({ towerId: "worker-tower" }).ok).toBe(true);
+    expect(validateBuildIntent({ towerId: "request-processor" }).ok).toBe(true);
     expect(validateSelectionState({ entityId: "tower-1" }).ok).toBe(true);
     expect(validateSelectionState({}).ok).toBe(true);
-    expect(validateHoverState({ entityId: "pad-worker-a" }).ok).toBe(true);
+    expect(validateHoverState({ entityId: "pad-processor-a" }).ok).toBe(true);
     expect(validateHoverState({}).ok).toBe(true);
-    expect(validateRangePreview({ towerId: "worker-tower", padId: "pad-worker-a", radius: 2.5 }).ok).toBe(true);
+    expect(validateRangePreview({ towerId: "request-processor", padId: "pad-processor-a", radius: 2.5 }).ok).toBe(true);
     expect(
       validateConnectionPreview({
-        sourceId: "queue-snare",
-        targetIds: ["worker-tower"],
-        kind: "stall-window"
+        sourceId: "request-queue",
+        targetIds: ["request-processor"],
+        kind: "buffer-window"
       }).ok
     ).toBe(true);
     expect(
@@ -168,9 +176,16 @@ describe("TD content and runtime schemas", () => {
     ).toBe(true);
     expect(
       validateConnectionPreview({
-        sourceId: "queue-snare@pad-queue-a#1",
+        sourceId: "request-queue@pad-queue-a#1",
         targetIds: ["road-main"],
         kind: "overload-warning"
+      }).ok
+    ).toBe(true);
+    expect(
+      validateConnectionPreview({
+        sourceId: "request-queue@pad-queue-a#1",
+        targetIds: ["road-main"],
+        kind: "no-consumer"
       }).ok
     ).toBe(true);
     expect(
@@ -181,7 +196,7 @@ describe("TD content and runtime schemas", () => {
         hint: "Basic traffic follows the main road."
       }).ok
     ).toBe(true);
-    expect(validateConnectionPreview({ sourceId: "queue-snare", targetIds: [], kind: "stall-window" }).ok).toBe(false);
+    expect(validateConnectionPreview({ sourceId: "request-queue", targetIds: [], kind: "buffer-window" }).ok).toBe(false);
   });
 
   it("accepts TD simulator snapshots and events without requiring combat", () => {
@@ -199,16 +214,17 @@ describe("TD content and runtime schemas", () => {
             progress: 0.25,
             health: 2,
             status: "active",
-            stallRemainingTicks: 3
+            queuedByTowerInstanceId: "request-queue@pad-queue-a#1",
+            queuedAtTick: 5
           }
         ],
-        projectiles: [],
+        workSignals: [],
         alerts: [],
-        buildIntent: { towerId: "worker-tower" },
+        buildIntent: { towerId: "request-processor" },
         selection: {},
         hover: {},
         previews: {
-          ranges: [{ towerId: "worker-tower", padId: "pad-worker-a", radius: 2.5 }],
+          ranges: [{ towerId: "request-processor", padId: "pad-processor-a", radius: 2.5 }],
           connections: [],
           nextWave: {
             waveId: "wave-normal-flow",
@@ -245,13 +261,16 @@ describe("TD content and runtime schemas", () => {
     expect(
       validateSimEvent({
         tick: 4,
-        type: "tower.fired",
-        towerInstanceId: "worker-tower@pad-worker-a#0",
-        towerId: "worker-tower",
+        type: "request.processed",
+        towerInstanceId: "request-processor@pad-processor-a#0",
+        towerId: "request-processor",
         enemyInstanceId: "enemy:wave-normal-flow:0:0",
         enemyId: "request-runner",
-        damage: 1,
-        projectileId: "projectile:4:worker-tower@pad-worker-a#0:enemy:wave-normal-flow:0:0"
+        pathId: "road-main",
+        progress: 0.4,
+        work: 1,
+        workSignalId: "work-signal:4:request-processor@pad-processor-a#0:enemy:wave-normal-flow:0:0",
+        sourceQueueTowerInstanceId: "request-queue@pad-queue-a#1"
       }).ok
     ).toBe(true);
     expect(
@@ -268,10 +287,12 @@ describe("TD content and runtime schemas", () => {
     expect(
       validateSimEvent({
         tick: 5,
-        type: "enemy.stalled",
-        towerInstanceId: "queue-snare@pad-queue-a#1",
+        type: "request.queued",
+        towerInstanceId: "request-queue@pad-queue-a#1",
         enemyInstanceId: "enemy:wave-normal-flow:0:1",
-        durationTicks: 6
+        capacity: 3,
+        pathId: "road-main",
+        progress: 0.5
       }).ok
     ).toBe(true);
     expect(
@@ -287,13 +308,23 @@ describe("TD content and runtime schemas", () => {
         reason: "healthier-coverage"
       }).ok
     ).toBe(true);
-    expect(validateSimEvent({ tick: 0, type: "tower.built", towerId: "worker-tower", padId: "pad-worker-a" }).ok).toBe(true);
-    expect(validateSimEvent({ tick: 0, type: "build-intent.changed", towerId: "worker-tower" }).ok).toBe(true);
+    expect(validateSimEvent({ tick: 0, type: "tower.built", towerId: "request-processor", padId: "pad-processor-a" }).ok).toBe(true);
+    expect(
+      validateSimEvent({
+        tick: 0,
+        type: "tower.sold",
+        towerInstanceId: "request-processor@pad-processor-a#0",
+        towerId: "request-processor",
+        padId: "pad-processor-a",
+        refund: 22
+      }).ok
+    ).toBe(true);
+    expect(validateSimEvent({ tick: 0, type: "build-intent.changed", towerId: "request-processor" }).ok).toBe(true);
     expect(validateSimEvent({ tick: 0, type: "selection.changed", entityId: "tower-1" }).ok).toBe(true);
-    expect(validateSimEvent({ tick: 0, type: "hover.changed", entityId: "pad-worker-a" }).ok).toBe(true);
+    expect(validateSimEvent({ tick: 0, type: "hover.changed", entityId: "pad-processor-a" }).ok).toBe(true);
   });
 
-  it("allows snapshots to report exhausted town health", () => {
+  it("allows snapshots to report exhausted Service Core Health", () => {
     expect(
       validateLevelConfig({
         ...validLevelConfig,
@@ -307,7 +338,7 @@ describe("TD content and runtime schemas", () => {
         meters: { townHealth: 0, buildBudget: 60, pressure: 0 },
         towers: [],
         enemies: [],
-        projectiles: [],
+        workSignals: [],
         alerts: [],
         buildIntent: {},
         selection: {},
