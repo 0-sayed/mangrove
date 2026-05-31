@@ -247,7 +247,7 @@ h1 {
   color: #f8f5ec;
 }
 
-.component-info div:first-child {
+.component-info > div:first-child {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -263,7 +263,7 @@ h1 {
   white-space: nowrap;
 }
 
-.component-info div:first-child span {
+.component-info > div:first-child span {
   border-radius: 3px;
   padding: 2px 5px;
   color: #101820;
