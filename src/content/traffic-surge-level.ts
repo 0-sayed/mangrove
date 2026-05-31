@@ -64,13 +64,7 @@ export const requestQueueDef: TowerDef = {
   range: 2.2,
   targets: ["ground", "swarm"],
   combat: { work: 0, cooldownTicks: 1 },
-  catalog: {
-    shortName: "Queue",
-    role: "control",
-    iconAssetId: "building-queue-tower-filling",
-    summary: "Buffers burst traffic so processors get more time.",
-    effect: "Buffers up to 3 connected requests so processors can consume them."
-  },
+  catalog: towerCatalogFor("request-queue"),
   softwareShadow: "Buffer capacity that buys nearby processors time"
 };
 
@@ -82,13 +76,7 @@ export const loadBalancerGateDef: TowerDef = {
   range: 2.8,
   targets: ["ground", "heavy"],
   combat: { work: 0, cooldownTicks: 24 },
-  catalog: {
-    shortName: "Balancer",
-    role: "routing",
-    iconAssetId: "building-ingress-tower-flowing",
-    summary: "Moves pressure toward healthier lanes.",
-    effect: "Routes new traffic at covered forks toward healthier downstream capacity."
-  },
+  catalog: towerCatalogFor("load-balancer-gate"),
   softwareShadow: "Traffic distribution toward healthier capacity"
 };
 

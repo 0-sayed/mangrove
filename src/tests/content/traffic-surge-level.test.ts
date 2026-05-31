@@ -11,6 +11,7 @@ import {
   requestProcessorDef
 } from "@content/traffic-surge-level";
 import { validateEnemyDef, validateLevelConfig, validateMapDef, validateTowerDef } from "@content/schemas";
+import { towerCatalogFor } from "@content/software-components";
 
 describe("Traffic Surge At The Gate content", () => {
   it("is the active bootstrap level and passes runtime validators", () => {
@@ -139,6 +140,8 @@ describe("Traffic Surge At The Gate content", () => {
   });
 
   it("describes tower catalog entries for build UI and component info", () => {
+    expect(requestQueueDef.catalog).toBe(towerCatalogFor("request-queue"));
+    expect(loadBalancerGateDef.catalog).toBe(towerCatalogFor("load-balancer-gate"));
     expect(
       trafficSurgeTowerDefs.map((towerDef) => ({
         id: towerDef.id,
