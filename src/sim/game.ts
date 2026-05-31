@@ -221,6 +221,8 @@ function sellTower(
   }
 
   const refund = towerSellRefund(towerDef.cost);
+  const towers = state.towers.filter((candidate) => candidate.id !== tower.id);
+  const enemies = releaseUnconsumableQueuedEnemies({ ...state, towers });
 
   return {
     ...state,
@@ -228,7 +230,8 @@ function sellTower(
       ...state.meters,
       buildBudget: state.meters.buildBudget + refund
     },
-    towers: state.towers.filter((candidate) => candidate.id !== tower.id),
+    towers,
+    enemies,
     selection:
       state.selection.entityId === tower.id
         ? {}
@@ -702,56 +705,62 @@ function targetImminentLiveEnemyForProcessor(
   })[0];
 }
 
-function connectedProcessorIdsForQueue(
-  state: GameState,
-  queue: SnapshotTower,
-  queueDef: TowerDef
-): string[] {
-  if (!state.map) {
-    return [];
-  }
-
-  const map = state.map;
-  const queuePathIds = coveredPathIdsForTower(map, queue, queueDef);
-
-  return state.towers
-    .filter((candidate) => {
-      const candidateDef = state.towerDefsById[candidate.towerId];
-
-      return (
-        candidateDef?.kind === "processor" &&
-        coveredPathIdsForTower(map, candidate, candidateDef).some((pathId) =>
-          queuePathIds.includes(pathId)
-        )
-      );
-    })
-    .map((candidate) => candidate.id);
-}
-
-function connectedQueueIdsForProcessor(
+function processorCanConsumeEnemyFromQueue(
   state: GameState,
   processor: SnapshotTower,
-  processorDef: TowerDef
-): string[] {
+  processorDef: TowerDef,
+  queue: SnapshotTower,
+  queueDef: TowerDef,
+  enemy: SnapshotEnemy
+): boolean {
   if (!state.map) {
-    return [];
+    return false;
   }
 
   const map = state.map;
+  const enemyDef = state.enemyDefsById[enemy.enemyId];
+
+  if (!enemyDef || !enemyMatchesTowerTargets(enemyDef, processorDef.targets)) {
+    return false;
+  }
+
+  const queuePathIds = coveredPathIdsForTower(map, queue, queueDef);
   const processorPathIds = coveredPathIdsForTower(map, processor, processorDef);
 
-  return state.towers
-    .filter((candidate) => {
-      const candidateDef = state.towerDefsById[candidate.towerId];
+  return queuePathIds.includes(enemy.pathId) && processorPathIds.includes(enemy.pathId);
+}
 
-      return (
-        candidateDef?.kind === "queue" &&
-        coveredPathIdsForTower(map, candidate, candidateDef).some((pathId) =>
-          processorPathIds.includes(pathId)
-        )
-      );
-    })
-    .map((candidate) => candidate.id);
+function queueHasCompatibleProcessorForEnemy(
+  state: GameState,
+  queue: SnapshotTower,
+  queueDef: TowerDef,
+  enemy: SnapshotEnemy
+): boolean {
+  return state.towers.some((candidate) => {
+    const candidateDef = state.towerDefsById[candidate.towerId];
+
+    return (
+      candidateDef?.kind === "processor" &&
+      processorCanConsumeEnemyFromQueue(state, candidate, candidateDef, queue, queueDef, enemy)
+    );
+  });
+}
+
+function releaseUnconsumableQueuedEnemies(state: GameState): readonly SnapshotEnemy[] {
+  return state.enemies.map((enemy) => {
+    if (enemy.status !== "active" || !enemy.queuedByTowerInstanceId) {
+      return enemy;
+    }
+
+    const queue = state.towers.find((candidate) => candidate.id === enemy.queuedByTowerInstanceId);
+    const queueDef = queue ? state.towerDefsById[queue.towerId] : undefined;
+
+    if (!queue || queueDef?.kind !== "queue" || !queueHasCompatibleProcessorForEnemy(state, queue, queueDef, enemy)) {
+      return releaseQueuedEnemy(enemy, enemy.health, enemy.progress);
+    }
+
+    return enemy;
+  });
 }
 
 function targetQueuedEnemyForProcessor(
@@ -759,24 +768,19 @@ function targetQueuedEnemyForProcessor(
   processor: SnapshotTower,
   processorDef: TowerDef
 ): SnapshotEnemy | undefined {
-  const connectedQueueIds = connectedQueueIdsForProcessor(state, processor, processorDef);
-
-  if (connectedQueueIds.length === 0) {
-    return undefined;
-  }
-
   const candidates = state.enemies.filter((enemy) => {
-    if (
-      enemy.status !== "active" ||
-      !enemy.queuedByTowerInstanceId ||
-      !connectedQueueIds.includes(enemy.queuedByTowerInstanceId)
-    ) {
+    if (enemy.status !== "active" || !enemy.queuedByTowerInstanceId) {
       return false;
     }
 
-    const enemyDef = state.enemyDefsById[enemy.enemyId];
+    const queue = state.towers.find((candidate) => candidate.id === enemy.queuedByTowerInstanceId);
+    const queueDef = queue ? state.towerDefsById[queue.towerId] : undefined;
 
-    return !!enemyDef && enemyMatchesTowerTargets(enemyDef, processorDef.targets);
+    return (
+      !!queue &&
+      queueDef?.kind === "queue" &&
+      processorCanConsumeEnemyFromQueue(state, processor, processorDef, queue, queueDef, enemy)
+    );
   });
 
   return candidates.sort((left, right) => {
@@ -786,6 +790,52 @@ function targetQueuedEnemyForProcessor(
       return remainingDelta;
     }
 
+    if (left.progress !== right.progress) {
+      return right.progress - left.progress;
+    }
+
+    return left.id.localeCompare(right.id);
+  })[0];
+}
+
+function targetQueueableEnemyForTower(
+  state: GameState,
+  queue: SnapshotTower,
+  queueDef: TowerDef,
+  excludeEnemyIds: ReadonlySet<string>
+): SnapshotEnemy | undefined {
+  const pad = state.map?.buildPads.find((candidate) => candidate.id === queue.padId);
+
+  if (!state.map || !pad) {
+    return undefined;
+  }
+
+  const queuePoint = { x: pad.x, y: pad.y };
+  const coveredPathIds = coveredPathIdsForTower(state.map, queue, queueDef);
+  const candidates = state.enemies.filter((enemy) => {
+    if (enemy.status !== "active" || enemy.queuedByTowerInstanceId || excludeEnemyIds.has(enemy.id)) {
+      return false;
+    }
+
+    const enemyDef = state.enemyDefsById[enemy.enemyId];
+    const path = state.map?.paths.find((candidate) => candidate.id === enemy.pathId);
+
+    if (
+      !enemyDef ||
+      !path ||
+      !coveredPathIds.includes(enemy.pathId) ||
+      !enemyMatchesTowerTargets(enemyDef, queueDef.targets) ||
+      !queueHasCompatibleProcessorForEnemy(state, queue, queueDef, enemy)
+    ) {
+      return false;
+    }
+
+    return (
+      distanceBetweenPoints(queuePoint, pointAtPathProgress(path, enemy.progress)) <= queueDef.range
+    );
+  });
+
+  return candidates.sort((left, right) => {
     if (left.progress !== right.progress) {
       return right.progress - left.progress;
     }
@@ -823,64 +873,66 @@ function applyTowerEffects(state: GameState): GameState {
       continue;
     }
 
-    if (towerDef.kind !== "queue" && tower.cooldownRemainingTicks > 0) {
+    if (towerDef.kind !== "queue") {
       continue;
     }
 
-    if (towerDef.kind === "queue") {
-      if (!state.map) {
-        continue;
-      }
-
-      if (tower.cooldownRemainingTicks !== 0) {
-        towers[towerIndex] = { ...tower, cooldownRemainingTicks: 0 };
-        currentState = { ...currentState, towers };
-      }
-
-      const coveredPathIds = coveredPathIdsForTower(state.map, tower, towerDef);
-      const connectedProcessorIds = connectedProcessorIdsForQueue(currentState, tower, towerDef);
-
-      if (connectedProcessorIds.length === 0) {
-        continue;
-      }
-
-      let freeSlots = REQUEST_QUEUE_CAPACITY - queuedEnemyCountForTower(enemies, tower.id);
-
-      while (freeSlots > 0) {
-        const target = targetEnemyForTower(currentState, tower, towerDef, {
-          excludeQueued: true,
-          excludeEnemyIds: releasedEnemyIdsThisTick
-        });
-
-        if (!target || !coveredPathIds.includes(target.pathId)) {
-          break;
-        }
-
-        enemies = enemies.map((enemy) =>
-          enemy.id === target.id
-            ? {
-                ...enemy,
-                queuedByTowerInstanceId: tower.id,
-                queuedAtTick: state.tick
-              }
-            : enemy
-        );
-        eventLog = pushEvent(eventLog, {
-          tick: state.tick,
-          type: "request.queued",
-          towerInstanceId: tower.id,
-          enemyInstanceId: target.id,
-          capacity: REQUEST_QUEUE_CAPACITY,
-          pathId: target.pathId,
-          progress: target.progress
-        });
-        currentState = { ...currentState, towers, enemies };
-        freeSlots -= 1;
-      }
+    if (!state.map) {
       continue;
     }
 
-    if (towerDef.kind !== "processor") {
+    if (tower.cooldownRemainingTicks !== 0) {
+      towers[towerIndex] = { ...tower, cooldownRemainingTicks: 0 };
+      currentState = { ...currentState, towers };
+    }
+
+    let freeSlots = REQUEST_QUEUE_CAPACITY - queuedEnemyCountForTower(enemies, tower.id);
+
+    while (freeSlots > 0) {
+      const target = targetQueueableEnemyForTower(
+        currentState,
+        tower,
+        towerDef,
+        releasedEnemyIdsThisTick
+      );
+
+      if (!target) {
+        break;
+      }
+
+      enemies = enemies.map((enemy) =>
+        enemy.id === target.id
+          ? {
+              ...enemy,
+              queuedByTowerInstanceId: tower.id,
+              queuedAtTick: state.tick
+            }
+          : enemy
+      );
+      eventLog = pushEvent(eventLog, {
+        tick: state.tick,
+        type: "request.queued",
+        towerInstanceId: tower.id,
+        enemyInstanceId: target.id,
+        capacity: REQUEST_QUEUE_CAPACITY,
+        pathId: target.pathId,
+        progress: target.progress
+      });
+      currentState = { ...currentState, towers, enemies };
+      freeSlots -= 1;
+    }
+  }
+
+  for (let towerIndex = 0; towerIndex < towers.length; towerIndex += 1) {
+    const tower = towers[towerIndex];
+
+    if (!tower) {
+      continue;
+    }
+
+    const towerDef = state.towerDefsById[tower.towerId];
+
+    if (towerDef?.kind !== "processor" || tower.cooldownRemainingTicks > 0) {
       continue;
     }
 

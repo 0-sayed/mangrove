@@ -519,7 +519,7 @@ describe("TD simulator core", () => {
     expect(snapshot.alerts).toContain("no-consumer:request-queue@pad-queue-a#0");
   });
 
-  it("connected request queues store active requests until processors consume them", () => {
+  it("connected request queues hand buffered requests to processors", () => {
     const connectedTowerDefs: readonly TowerDef[] = trafficSurgeTowerDefs.map((towerDef) =>
       towerDef.id === "request-processor"
         ? { ...towerDef, combat: { ...towerDef.combat, work: 1 } }
@@ -543,15 +543,21 @@ describe("TD simulator core", () => {
       beforeQueue = queued;
       queued = step(beforeQueue);
     }
-    const queuedProgress = queued.enemies[0]?.progress;
+    const queuedEvent = queued.eventLog.events.find(
+      (event) =>
+        event.type === "request.queued" &&
+        event.enemyInstanceId === "enemy:wave-normal-flow:0:0"
+    );
 
     expect(eventTypes(queued).has("request.queued")).toBe(true);
-    expect(queued.enemies[0]).toMatchObject({
-      id: "enemy:wave-normal-flow:0:0",
-      queuedByTowerInstanceId: "request-queue@pad-queue-a#1",
-      queuedAtTick: queued.tick - 1
+    expect(queuedEvent).toMatchObject({
+      tick: queued.tick - 1,
+      type: "request.queued",
+      towerInstanceId: "request-queue@pad-queue-a#1",
+      enemyInstanceId: "enemy:wave-normal-flow:0:0",
+      capacity: 3,
+      progress: beforeQueue.enemies[0]?.progress
     });
-    expect(queuedProgress).toBe(beforeQueue.enemies[0]?.progress);
     expect(queued.eventLog.events).toContainEqual(
       expect.objectContaining({
         tick: queued.tick - 1,
@@ -562,7 +568,13 @@ describe("TD simulator core", () => {
       })
     );
 
-    let consumed = step(queued);
+    let consumed = queued.eventLog.events.some(
+      (event) =>
+        event.type === "request.processed" &&
+        event.sourceQueueTowerInstanceId === "request-queue@pad-queue-a#1"
+    )
+      ? queued
+      : step(queued);
     for (
       let tick = 0;
       tick < 40 &&
@@ -582,7 +594,9 @@ describe("TD simulator core", () => {
       pathId: "road-main"
     });
     expect(consumed.enemies[0]?.queuedByTowerInstanceId).toBeUndefined();
-    expect(consumed.enemies[0]?.progress).toBeGreaterThan(queuedProgress ?? 0);
+    expect(consumed.enemies[0]?.progress).toBeGreaterThan(
+      typeof queuedEvent?.progress === "number" ? queuedEvent.progress : 0
+    );
   });
 
   it("request queues ingest all eligible requests immediately up to capacity", () => {
@@ -610,7 +624,7 @@ describe("TD simulator core", () => {
       towerDef.id === "request-queue"
         ? { ...towerDef, range: 99, combat: { ...towerDef.combat, cooldownTicks: 30 } }
         : towerDef.id === "request-processor"
-          ? { ...towerDef, range: 99, targets: ["heavy"] }
+          ? { ...towerDef, range: 99 }
           : towerDef
     );
     const queued = step(
@@ -628,11 +642,39 @@ describe("TD simulator core", () => {
     const queuedEvents = queued.eventLog.events.filter((event) => event.type === "request.queued");
 
     expect(queuedEvents).toHaveLength(3);
-    expect(queued.enemies.filter((enemy) => enemy.queuedByTowerInstanceId)).toHaveLength(3);
+    expect(queued.enemies.filter((enemy) => enemy.queuedByTowerInstanceId)).toHaveLength(2);
     expect(
       queued.towers.find((tower) => tower.id === "request-queue@pad-queue-a#0")
         ?.cooldownRemainingTicks
     ).toBe(0);
+  });
+
+  it("request queues do not buffer requests for incompatible connected processors", () => {
+    const incompatibleProcessorTowerDefs: readonly TowerDef[] = trafficSurgeTowerDefs.map((towerDef) =>
+      towerDef.id === "request-queue"
+        ? { ...towerDef, range: 99 }
+        : towerDef.id === "request-processor"
+          ? { ...towerDef, range: 99, targets: ["heavy"] }
+          : towerDef
+    );
+    const started = step(
+      createGame(trafficSurgeLevel, 123, {
+        towerDefs: incompatibleProcessorTowerDefs,
+        enemyDefs: trafficSurgeEnemyDefs,
+        map: trafficSurgeMap
+      }),
+      [
+        { type: "BuildTower", towerId: "request-queue", padId: "pad-queue-a" },
+        { type: "BuildTower", towerId: "request-processor", padId: "pad-processor-a" },
+        { type: "StartWave", waveId: "wave-normal-flow" }
+      ]
+    );
+    const advanced = advance(started, 2);
+
+    expect(advanced.eventLog.events).not.toContainEqual(
+      expect.objectContaining({ type: "request.queued" })
+    );
+    expect(advanced.enemies.some((enemy) => enemy.queuedByTowerInstanceId)).toBe(false);
   });
 
   it("lets queues ingest before processors work when the processor was built first", () => {
@@ -666,6 +708,51 @@ describe("TD simulator core", () => {
       type: "request.processed",
       sourceQueueTowerInstanceId: "request-queue@pad-queue-a#1"
     });
+  });
+
+  it("queues same-tick traffic before older processors can resolve it live", () => {
+    const immediateWaveLevel: LevelConfig = {
+      ...trafficSurgeLevel,
+      waves: [
+        {
+          id: "wave-immediate",
+          displayName: "Immediate",
+          preview: {
+            enemyKinds: ["request-runner"],
+            pressure: "low",
+            hint: "Queue intake should precede processor work."
+          },
+          spawns: [{ tick: 0, enemyId: "request-runner", pathId: "road-main", count: 1, intervalTicks: 1 }],
+          budgetReward: 0
+        }
+      ]
+    };
+    const fullRangeTowerDefs: readonly TowerDef[] = trafficSurgeTowerDefs.map((towerDef) =>
+      towerDef.id === "request-queue" || towerDef.id === "request-processor"
+        ? { ...towerDef, range: 99 }
+        : towerDef
+    );
+    const advanced = step(
+      createGame(immediateWaveLevel, 123, {
+        towerDefs: fullRangeTowerDefs,
+        enemyDefs: trafficSurgeEnemyDefs,
+        map: trafficSurgeMap
+      }),
+      [
+        { type: "BuildTower", towerId: "request-processor", padId: "pad-processor-a" },
+        { type: "BuildTower", towerId: "request-queue", padId: "pad-queue-a" },
+        { type: "StartWave", waveId: "wave-immediate" }
+      ]
+    );
+    const queueEventIndex = advanced.eventLog.events.findIndex((event) => event.type === "request.queued");
+    const processEventIndex = advanced.eventLog.events.findIndex(
+      (event) =>
+        event.type === "request.processed" &&
+        event.sourceQueueTowerInstanceId === "request-queue@pad-queue-a#1"
+    );
+
+    expect(queueEventIndex).toBeGreaterThanOrEqual(0);
+    expect(processEventIndex).toBeGreaterThan(queueEventIndex);
   });
 
   it("releases queued requests inside the pulling processor coverage", () => {
@@ -828,6 +915,90 @@ describe("TD simulator core", () => {
       kind: "overload-warning"
     });
     expect(snapshot.alerts).toContain("overload:request-queue@pad-queue-a#1");
+  });
+
+  it("releases queued requests when their queue is sold", () => {
+    const built = step(
+      createGame(trafficSurgeLevel, 123, {
+        towerDefs: trafficSurgeTowerDefs,
+        enemyDefs: trafficSurgeEnemyDefs,
+        map: trafficSurgeMap
+      }),
+      [
+        { type: "BuildTower", towerId: "request-queue", padId: "pad-queue-a" },
+        { type: "BuildTower", towerId: "request-processor", padId: "pad-processor-a" }
+      ]
+    );
+    const queued: GameState = {
+      ...built,
+      enemies: [
+        {
+          id: "queued-request",
+          enemyId: "request-runner",
+          pathId: "road-main",
+          progress: 0.25,
+          health: 3,
+          status: "active",
+          queuedByTowerInstanceId: "request-queue@pad-queue-a#0",
+          queuedAtTick: 3
+        }
+      ]
+    };
+    const sold = step(queued, [
+      { type: "SellTower", towerInstanceId: "request-queue@pad-queue-a#0" }
+    ]);
+
+    expect(sold.towers.map((tower) => tower.id)).toEqual(["request-processor@pad-processor-a#1"]);
+    expect(sold.enemies).toContainEqual({
+      id: "queued-request",
+      enemyId: "request-runner",
+      pathId: "road-main",
+      progress: 0.25,
+      health: 3,
+      status: "active"
+    });
+  });
+
+  it("releases queued requests when their last compatible processor is sold", () => {
+    const built = step(
+      createGame(trafficSurgeLevel, 123, {
+        towerDefs: trafficSurgeTowerDefs,
+        enemyDefs: trafficSurgeEnemyDefs,
+        map: trafficSurgeMap
+      }),
+      [
+        { type: "BuildTower", towerId: "request-queue", padId: "pad-queue-a" },
+        { type: "BuildTower", towerId: "request-processor", padId: "pad-processor-a" }
+      ]
+    );
+    const queued: GameState = {
+      ...built,
+      enemies: [
+        {
+          id: "queued-request",
+          enemyId: "request-runner",
+          pathId: "road-main",
+          progress: 0.25,
+          health: 3,
+          status: "active",
+          queuedByTowerInstanceId: "request-queue@pad-queue-a#0",
+          queuedAtTick: 3
+        }
+      ]
+    };
+    const sold = step(queued, [
+      { type: "SellTower", towerInstanceId: "request-processor@pad-processor-a#1" }
+    ]);
+
+    expect(sold.towers.map((tower) => tower.id)).toEqual(["request-queue@pad-queue-a#0"]);
+    expect(sold.enemies).toContainEqual({
+      id: "queued-request",
+      enemyId: "request-runner",
+      pathId: "road-main",
+      progress: 0.25,
+      health: 3,
+      status: "active"
+    });
   });
 
   it("load balancer gates route new enemies toward healthier downstream coverage", () => {
