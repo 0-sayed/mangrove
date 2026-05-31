@@ -57,7 +57,7 @@ export function buildPadMenuForSnapshot(
       pad.id === selectedPadId && !snapshot.towers.some((tower) => tower.padId === selectedPadId)
   );
   const selectedTower = snapshot.towers.find((tower) => tower.id === snapshot.selection.entityId);
-  const selectedTowerId = snapshot.buildIntent.towerId ?? selectedTower?.towerId;
+  const selectedTowerId = selectedTower?.towerId ?? snapshot.buildIntent.towerId;
   const selectedTowerDef = selectedTower
     ? towerDefs.find((towerDef) => towerDef.id === selectedTower.towerId)
     : undefined;

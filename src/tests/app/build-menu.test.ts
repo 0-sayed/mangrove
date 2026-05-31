@@ -141,4 +141,33 @@ describe("build menu model", () => {
       options: expect.any(Array)
     });
   });
+
+  it("shows selected tower details when an occupied pad is inspected with a build intent", () => {
+    expect(
+      buildPadMenuForSnapshot(trafficSurgeLevel, trafficSurgeMap, trafficSurgeTowerDefs, {
+        ...snapshot,
+        buildIntent: { towerId: "request-queue" },
+        selection: { entityId: "request-processor@pad-processor-a#0" },
+        towers: [
+          {
+            id: "request-processor@pad-processor-a#0",
+            towerId: "request-processor",
+            padId: "pad-processor-a",
+            cooldownRemainingTicks: 0
+          }
+        ]
+      })
+    ).toEqual(
+      expect.objectContaining({
+        selectedTowerId: "request-processor",
+        sellOption: expect.objectContaining({
+          towerInstanceId: "request-processor@pad-processor-a#0"
+        }),
+        activeInfo: expect.objectContaining({
+          towerId: "request-processor",
+          displayName: "Request Processor"
+        })
+      })
+    );
+  });
 });
