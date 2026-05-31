@@ -9,6 +9,7 @@ This file is the agent-pickable roadmap after bootstrap. Bootstrap owns generic 
 - Do not implement deferred features early.
 - Keep simulator truth separate from React and Phaser.
 - Every mechanic must create visible gameplay feedback and have a real software concept shadow.
+- Gameplay behavior must match `planning/context/gameplay/mechanics-contract.md`.
 - Learning text appears after play, not before it.
 
 ## Course Correction
@@ -16,14 +17,14 @@ This file is the agent-pickable roadmap after bootstrap. Bootstrap owns generic 
 T001-T013 produced useful prototype infrastructure, but the active game direction is now real tower defense:
 
 - Enemies move along roads toward a protected Service Core.
-- The player builds towers on pads.
-- Towers attack, stall, route, filter, reveal, or support.
-- Leaks damage Town Health.
+- The player builds software components on pads.
+- Components process, buffer, route, filter, reveal, or support.
+- Leaks damage Service Core Health.
 - Resolved enemies award Build Budget.
 - Waves escalate through enemy composition and route pressure.
 - Backend concepts appear as mechanic shadows and recaps, not as the literal board path.
 
-Do not continue extending `API -> Queue -> Worker -> Storage` as the core loop.
+Do not continue extending the old fixed backend pipeline as the core loop.
 
 ## Historical / Transitional Prototype Tasks
 
@@ -32,7 +33,7 @@ These tasks remain historical context and should not be used as the future desig
 | Task                                                         | Status      | Note                                      |
 | ------------------------------------------------------------ | ----------- | ----------------------------------------- |
 | `T001` - Define first playable content schemas               | Done        | Prototype content schemas                 |
-| `T002` - Author Message Festival v0 content                  | Done        | Prototype level content                   |
+| `T002` - Author superseded prototype content                 | Done        | Prototype level content                   |
 | `T003` - Create deterministic simulator core                 | Done        | Keep deterministic boundary               |
 | `T004` - Implement message lifecycle                         | Done        | Prototype lifecycle, not future core      |
 | `T005` - Implement first playable commands                   | Done        | Command pattern remains useful            |
@@ -49,21 +50,23 @@ These tasks remain historical context and should not be used as the future desig
 
 Build one short local browser tower-defense level with three readable waves. The player should:
 
+Gameplay authoring details live in `planning/context/gameplay/`; behavior rules live in `planning/context/gameplay/mechanics-contract.md`. Keep this file focused on execution order.
+
 - Read the next wave preview.
-- Build a Worker Tower on a fixed pad.
+- Build a Request Processor on a fixed pad.
 - Watch enemies move down the road toward the Service Core.
-- Add Queue Snare when swarm pressure appears.
+- Add Request Queue when swarm pressure appears.
 - Use Load Balancer Gate when route pressure splits.
 - Survive the wave set and see a concise recap.
 
 - One authored map with a road, build pads, fork, Incident Portal, and Service Core.
 - Three waves: Normal Flow, Burst Surge, Hot Shard.
-- Three towers: Worker Tower, Queue Snare, Load Balancer Gate.
+- Three components: Request Processor, Request Queue, Load Balancer Gate.
 - Three enemies: Request Runner, Burst Swarm, Heavy Payload.
-- Three meters: Town Health, Build Budget, Pressure.
+- Three meters: Service Core Health, Build Budget, Pressure.
 - Deterministic simulator with replay/hash tests.
-- Phaser renders roads, towers, enemies, projectiles, hits, leaks, and range previews.
-- Component connections are visible through coverage overlap, stall windows, route influence, support radius, and weak-coverage warnings.
+- Phaser renders roads, components, enemies, processing/buffer/route effects, leaks, and range previews.
+- Component connections are visible through coverage overlap, queue windows, route influence, support radius, and weak-coverage warnings.
 - React renders HUD, build controls, wave preview, hover tooltips, and recap.
 - Custom Aseprite-generated assets support tower-defense readability.
 
@@ -73,7 +76,7 @@ Build one short local browser tower-defense level with three readable waves. The
 | --------------------------------------------------------------- | ---- | ----------------- | --------------------------------------- |
 | `TD001` - Define TD content and runtime contracts               | [x]  | course correction | `planning/context/td-task-contracts.md` |
 | `TD002` - Implement enemy travel, waves, leaks, and economy     | [x]  | `TD001`           | `planning/context/td-task-contracts.md` |
-| `TD003` - Implement tower combat, stall, and routing            | [x]  | `TD002`           | `planning/context/td-task-contracts.md` |
+| `TD003` - Implement tower combat, queue, and routing            | [x]  | `TD002`           | `planning/context/td-task-contracts.md` |
 | `TD004` - Author first TD level content                         | [x]  | `TD001`           | `planning/context/td-task-contracts.md` |
 | `TD005` - Render TD combat readability in Phaser                | [ ]  | `TD003`, `TD004`  | `planning/context/td-task-contracts.md` |
 | `TD006` - Build TD HUD, build controls, and tooltips            | [ ]  | `TD005`           | `planning/context/td-task-contracts.md` |
