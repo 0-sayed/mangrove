@@ -26,6 +26,12 @@ Must cover:
 - Route preview requirements.
 - Test requirements for schema, route validity, compatibility, cycles, fanout, warnings, and traversal fixtures.
 
+Implementation source after SG001:
+
+- Runtime schema exports and validators live in `src/content/schemas.ts`.
+- Contract-only examples and expected validation/traversal cases live in `src/content/system-graph-contract-fixture.ts`.
+- SG002 must implement validation/traversal behavior against those contracts instead of adding new rule vocabulary.
+
 Do not implement simulator, Phaser, HUD, or runtime graph content here.
 
 ## SG002 - Implement Deterministic Graph Simulator Foundation

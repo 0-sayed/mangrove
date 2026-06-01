@@ -92,7 +92,7 @@ Across `SG001`-`SG005`, the foundation is complete only when:
 | `TD005` - Render TD combat readability in Phaser                 | [x]  | `TD003`, `TD004`  | `planning/context/td-task-contracts.md`    |
 | `TD006` - Build TD HUD, build controls, and tooltips             | [x]  | `TD005`           | `planning/context/td-task-contracts.md`    |
 | `TD007` - Add TD recap, balance, and browser smoke               | [x]  | `TD006`           | `planning/context/td-task-contracts.md`    |
-| `SG001` - Define System Graph Contracts                          | [ ]  | `TD007`           | `planning/context/graph-task-contracts.md` |
+| `SG001` - Define System Graph Contracts                          | [x]  | `TD007`           | `planning/context/graph-task-contracts.md` |
 | `SG002` - Implement Deterministic Graph Simulator Foundation     | [ ]  | `SG001`           | `planning/context/graph-task-contracts.md` |
 | `SG003` - Build Graph Board Interaction Foundation               | [ ]  | `SG002`           | `planning/context/graph-task-contracts.md` |
 | `SG004` - Render Graph Readability In Phaser                     | [ ]  | `SG003`           | `planning/context/graph-task-contracts.md` |
@@ -110,7 +110,7 @@ Create each branch from updated `main` after the previous wave lands. Same-wave 
 | 4    | [x]  | `TD005`            | `feat/td005-phaser-combat-readability`                                    |
 | 5    | [x]  | `TD006`            | `feat/td006-hud-build-controls`                                           |
 | 6    | [x]  | `TD007`            | `feat/td007-recap-balance-smoke`                                          |
-| 7    | [ ]  | `SG001`            | `feat/sg001-system-graph-contracts`                                       |
+| 7    | [x]  | `SG001`            | `feat/sg001-system-graph-contracts`                                       |
 | 8    | [ ]  | `SG002`            | `feat/sg002-graph-simulator-foundation`                                   |
 | 9    | [ ]  | `SG003`            | `feat/sg003-graph-board-interactions`                                     |
 | 10   | [ ]  | `SG004`            | `feat/sg004-graph-readability`                                            |
@@ -118,12 +118,12 @@ Create each branch from updated `main` after the previous wave lands. Same-wave 
 
 ## Next Graph Slice
 
-The next roadmap slice is `SG001 - Define System Graph Contracts`.
+The next roadmap slice is `SG002 - Implement Deterministic Graph Simulator Foundation`.
 
 Default scope:
 
-- Define `GraphNode`, `GraphEdge`, `Port`, `Request`, `ThreatTrait`, `Objective`, `GraphWarning`, and graph content/runtime ownership.
-- Define component compatibility, dependency, cycle, fanout, and valid-route rules.
-- Define wave-start hard blocks versus warnings.
-- Define deterministic request traversal over graph edges and nodes.
-- Define graph editor expectations for grid placement, port dragging, route preview, pan, zoom, and fit-view.
+- Implement runtime graph placement, port connection, validation, traversal, and snapshots.
+- Validate components, nodes, ports, edges, objectives, requests, waves, warnings, dependencies, and references.
+- Gate wave start on missing routes, invalid edges, blocked dependencies, unsupported cycles, and unsupported fanout.
+- Spawn requests at Incident Portals and traverse directed request-flow edges deterministically.
+- Keep React and Phaser as render/input surfaces; simulator code owns graph truth.
