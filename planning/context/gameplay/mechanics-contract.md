@@ -193,7 +193,7 @@ Current warning sources:
 
 - Missing entry-to-core route.
 - Invalid edge type.
-- Missing queue consumer.
+- Queue backpressure or overflow risk.
 - Unsupported fanout.
 - Request-flow cycle.
 - Weak downstream branch.
@@ -206,23 +206,33 @@ Warning severity and wave-start gating live in `graph-contract.md`.
 
 ## Level 1 Learning Contract
 
-| Wave               | Pressure                             | Expected player action                                        | Software law                                         |
-| ------------------ | ------------------------------------ | ------------------------------------------------------------- | ---------------------------------------------------- |
-| First Request Path | Missing or incomplete route          | Connect Incident Portal, API Gateway, Processor, Service Core | Systems need explicit request paths.                 |
-| Basic Load         | Normal requests reach processor      | Keep Request Processor on the active path                     | Throughput is capacity on the path demand uses.      |
-| Small Burst        | Fast grouped requests create backlog | Add Request Queue with reachable processor consumer           | Queues smooth bursts only when consumers drain them. |
+| Wave               | Pressure                        | Expected player action                                        | Software law                                    |
+| ------------------ | ------------------------------- | ------------------------------------------------------------- | ----------------------------------------------- |
+| First Request Path | Missing or incomplete route     | Connect Incident Portal, API Gateway, Processor, Service Core | Systems need explicit request paths.            |
+| Basic Load         | Normal requests reach processor | Keep Request Processor on the active path                     | Throughput is capacity on the path demand uses. |
 
 The player should be able to answer after Level 1:
 
 - Which route requests used.
 - Why the wave could or could not start.
-- Which component processed or buffered a request.
+- Which component processed a request.
+- Whether failure came from missing route, overload, invalid edge, or insufficient throughput.
+
+## Level 2 Learning Contract
+
+| Wave        | Pressure                             | Expected player action                              | Software law                                         |
+| ----------- | ------------------------------------ | --------------------------------------------------- | ---------------------------------------------------- |
+| Small Burst | Fast grouped requests create backlog | Add Request Queue with reachable processor consumer | Queues smooth bursts only when consumers drain them. |
+
+The player should be able to answer after Level 2:
+
+- Which component buffered a request.
 - Why a queue alone did not help.
-- Whether failure came from missing route, no consumer, overload, invalid edge, or insufficient throughput.
+- Whether failure came from missing consumer, backlog, overflow, or insufficient throughput.
 
-## Future Component Gate
+## Post-Foundation Component Gate
 
-Do not add a future component because it is an important software term. Add it only when a level creates pressure that needs it.
+Documented component contracts do not make every component part of the first playable. After SG005, add a component only when a level creates pressure that needs it.
 
 Before adding a component, define:
 
@@ -236,7 +246,7 @@ Before adding a component, define:
 8. Its recap software law.
 9. Its tests.
 
-Preferred future order:
+Preferred post-foundation unlock order:
 
 | Order | Component            | Unlock reason                                                     |
 | ----: | -------------------- | ----------------------------------------------------------------- |

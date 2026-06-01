@@ -43,18 +43,17 @@ These assets are required for the graph-first direction.
 
 ### Graph Board Assets
 
-| Asset id                 | Purpose                                      | Size target      | Animation                         |
-| ------------------------ | -------------------------------------------- | ---------------- | --------------------------------- |
-| `graph-node-*`           | Generic component node shells and states     | 2x2 or 2x3 tiles | idle, selected, active, saturated |
-| `graph-port-*`           | Input/output/support port dots               | 6-12 px          | hover, compatible, invalid pulse  |
-| `graph-edge-request`     | Directed request-flow edge                   | scalable line    | flowing pulse with arrowheads     |
-| `graph-edge-support`     | Directed or anchored support/telemetry edge  | scalable line    | softer support pulse              |
-| `graph-edge-invalid`     | Broken or incompatible edge warning          | scalable line    | red dashed warning blink          |
-| `graph-route-preview`    | Pre-wave route preview from portal to core   | scalable overlay | animated path sweep               |
-| `graph-warning-blocked`  | Hard-block warning marker for wave start     | 16x16 or 24x24   | urgent red alert blink            |
-| `graph-warning-risky`    | Non-blocking dependency or route risk marker | 16x16 or 24x24   | amber caution pulse               |
-| `map-incident-portal`    | Request/incidents entry point                | 2x2 tiles        | 4-frame opening pulse             |
-| `component-service-core` | Protected terminal objective                 | 2x2 or 3x3 tiles | 4-frame heartbeat / work state    |
+| Asset id                | Purpose                                      | Size target      | Animation                         |
+| ----------------------- | -------------------------------------------- | ---------------- | --------------------------------- |
+| `graph-node-*`          | Generic component node shells and states     | 2x2 or 2x3 tiles | idle, selected, active, saturated |
+| `graph-port-*`          | Input/output/support port dots               | 6-12 px          | hover, compatible, invalid pulse  |
+| `graph-edge-request`    | Directed request-flow edge                   | scalable line    | flowing pulse with arrowheads     |
+| `graph-edge-support`    | Directed or anchored support/telemetry edge  | scalable line    | softer support pulse              |
+| `graph-edge-invalid`    | Broken or incompatible edge warning          | scalable line    | red dashed warning blink          |
+| `graph-route-preview`   | Pre-wave route preview from portal to core   | scalable overlay | animated path sweep               |
+| `graph-warning-blocked` | Hard-block warning marker for wave start     | 16x16 or 24x24   | urgent red alert blink            |
+| `graph-warning-risky`   | Non-blocking dependency or route risk marker | 16x16 or 24x24   | amber caution pulse               |
+| `map-incident-portal`   | Request/incidents entry point                | 2x2 tiles        | 4-frame opening pulse             |
 
 ### Graph Component Assets
 

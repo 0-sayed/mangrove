@@ -48,19 +48,37 @@ Incident Portal and Service Core are graph nodes, but they are authored objectiv
 
 Initial port types:
 
-| Port type      | Meaning                                               |
-| -------------- | ----------------------------------------------------- |
-| `request.in`   | Accepts normal request traffic.                       |
-| `request.out`  | Emits normal request traffic.                         |
-| `reject.out`   | Emits rejected, malformed, poison, or unsafe traffic. |
-| `reject.in`    | Accepts rejected work for quarantine or dead letter.  |
-| `hit.out`      | Emits cache hits or already-satisfied requests.       |
-| `miss.out`     | Emits cache misses that need downstream work.         |
-| `write.in`     | Accepts state-changing write work.                    |
-| `read.in`      | Accepts read work.                                    |
-| `ack.out`      | Emits successful completion or acknowledgement.       |
-| `telemetry.in` | Accepts monitoring or support signal.                 |
-| `insight.out`  | Emits revealed information or risk signals.           |
+| Port type       | Meaning                                               |
+| --------------- | ----------------------------------------------------- |
+| `request.in`    | Accepts normal request traffic.                       |
+| `request.out`   | Emits normal request traffic.                         |
+| `reject.out`    | Emits rejected, malformed, poison, or unsafe traffic. |
+| `reject.in`     | Accepts rejected work for quarantine or dead letter.  |
+| `hit.out`       | Emits cache hits or already-satisfied requests.       |
+| `miss.out`      | Emits cache misses that need downstream work.         |
+| `write.out`     | Emits protected state-changing work.                  |
+| `write.in`      | Accepts state-changing write work.                    |
+| `read.out`      | Emits read work that needs durable state.             |
+| `read.in`       | Accepts read work.                                    |
+| `ack.out`       | Emits successful completion or acknowledgement.       |
+| `ack.in`        | Accepts successful completion or acknowledgement.     |
+| `telemetry.out` | Emits monitoring or support signal.                   |
+| `telemetry.in`  | Accepts monitoring or support signal.                 |
+| `insight.out`   | Emits revealed information or risk signals.           |
+
+Initial port compatibility:
+
+| Output type     | Compatible input or receiver                        |
+| --------------- | --------------------------------------------------- |
+| `request.out`   | `request.in`                                        |
+| `hit.out`       | `request.in`                                        |
+| `miss.out`      | `request.in`, `read.in`                             |
+| `reject.out`    | `reject.in`                                         |
+| `write.out`     | `write.in`                                          |
+| `read.out`      | `read.in`                                           |
+| `ack.out`       | `ack.in`                                            |
+| `telemetry.out` | `telemetry.in`                                      |
+| `insight.out`   | HUD and graph-warning support receivers, not nodes. |
 
 ## Edge Rules
 
@@ -120,14 +138,14 @@ Hard blocks:
 - No directed entry-to-core route.
 - Missing required node for the authored level's minimum route.
 - Invalid edge on a required route.
-- Missing required downstream consumer.
+- Missing required downstream consumer for a component on an active request-flow route.
 - Unsupported fanout.
 - Request-flow cycle before retry loops are unlocked.
 
 Warnings:
 
 - Disconnected useful component.
-- Queue with no reachable consumer.
+- Queue backpressure or overflow risk while a reachable consumer exists.
 - Cache with no miss path.
 - Load Balancer branch weaker than expected.
 - Observability support edge with no hidden or ambiguous threat.

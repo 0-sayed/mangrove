@@ -54,7 +54,8 @@ Learning arc:
 | ----------- | --------------------------- | ------------------------------------------------------- |
 | Route Check | Missing or incomplete route | The system cannot run until the graph has a valid path. |
 | Basic Load  | Request Runner traffic      | Processing capacity must be reachable on the path.      |
-| Small Burst | Burst pressure              | A queue helps only with a reachable processor consumer. |
+
+Request Queue unlocks in Level 2: Burst Buffer, not in the Level 1 first playable.
 
 ## Campaign Rules
 

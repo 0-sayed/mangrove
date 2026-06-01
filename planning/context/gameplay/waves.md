@@ -20,11 +20,16 @@ Each wave must define:
 
 ## Level 1: First Request Path
 
-| Wave        | Scenario problem                                       | Threat traits                       | Required or recommended graph shape                                   | Dependency tested                         | Warning metrics                                        | Failure mode              | Recap law                                            |
-| ----------- | ------------------------------------------------------ | ----------------------------------- | --------------------------------------------------------------------- | ----------------------------------------- | ------------------------------------------------------ | ------------------------- | ---------------------------------------------------- |
-| Route Check | The system has no complete path.                       | None or preview-only Request Runner | `Incident Portal -> API Gateway -> Request Processor -> Service Core` | Directed route validity                   | Missing route, invalid edge, disconnected node         | Wave start blocked        | Systems need explicit request paths.                 |
-| Basic Load  | Normal traffic must be processed before reaching core. | `normal-request`                    | Same valid route with Request Processor on path                       | Processor reachable from ingress and core | Unresolved traffic, processor cooldown, near-core risk | Service Core Health leak  | Throughput is capacity on the path demand uses.      |
-| Small Burst | Requests arrive faster than one processor drains.      | `normal-request`, `burst`           | Add Request Queue before a reachable Request Processor                | Queue consumer dependency                 | Queue depth, no-consumer warning, overflow risk        | Backlog overflow or leaks | Queues smooth bursts only when consumers drain them. |
+| Wave        | Scenario problem                                       | Threat traits                       | Required or recommended graph shape                                   | Dependency tested                         | Warning metrics                                        | Failure mode             | Recap law                                       |
+| ----------- | ------------------------------------------------------ | ----------------------------------- | --------------------------------------------------------------------- | ----------------------------------------- | ------------------------------------------------------ | ------------------------ | ----------------------------------------------- |
+| Route Check | The system has no complete path.                       | None or preview-only Request Runner | `Incident Portal -> API Gateway -> Request Processor -> Service Core` | Directed route validity                   | Missing route, invalid edge, disconnected node         | Wave start blocked       | Systems need explicit request paths.            |
+| Basic Load  | Normal traffic must be processed before reaching core. | `normal-request`                    | Same valid route with Request Processor on path                       | Processor reachable from ingress and core | Unresolved traffic, processor cooldown, near-core risk | Service Core Health leak | Throughput is capacity on the path demand uses. |
+
+## Level 2: Burst Buffer
+
+| Wave        | Scenario problem                                  | Threat traits             | Required or recommended graph shape                    | Dependency tested         | Warning metrics                               | Failure mode              | Recap law                                            |
+| ----------- | ------------------------------------------------- | ------------------------- | ------------------------------------------------------ | ------------------------- | --------------------------------------------- | ------------------------- | ---------------------------------------------------- |
+| Small Burst | Requests arrive faster than one processor drains. | `normal-request`, `burst` | Add Request Queue before a reachable Request Processor | Queue consumer dependency | Queue depth, backpressure risk, overflow risk | Backlog overflow or leaks | Queues smooth bursts only when consumers drain them. |
 
 ## Escalation Shape
 
@@ -32,7 +37,7 @@ Each wave must define:
 | ---: | ------------------------------------------------------------------------------ | --------------------------------------------------------------- |
 |    1 | Wave start checks graph validity before spawning pressure.                     | Teaches that architecture shape is gameplay state.              |
 |    2 | Basic requests traverse the authored route.                                    | Teaches ports, edges, component effects, and leaks.             |
-|    3 | Burst pressure exceeds simple processing.                                      | Teaches queue dependency and finite buffering.                  |
+|    3 | Level 2 burst pressure exceeds simple processing.                              | Teaches queue dependency and finite buffering.                  |
 |    4 | Later levels add malformed, hot-key, branch, hidden, state, and poison traits. | Teaches system design as a growing architecture, not new skins. |
 
 ## Future Wave Families

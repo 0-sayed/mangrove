@@ -214,7 +214,6 @@ Suggested simulator systems:
 - `ComponentEffectSystem`: applies component behavior such as processing, buffering, routing, validation, caching, observability, persistence, and quarantine.
 - `GraphWarningSystem`: derives blocked, invalid, risky, and info warnings from graph state before and during waves.
 - `GraphEditorInput`: turns placement, selection, port dragging, route preview, and cancel interactions into deterministic commands.
-- `CameraControl`: owns pan, zoom, fit-view, center-on-selection, and pointer-to-world mapping.
 - `LeakSystem`: reduces Service Core Health when unresolved requests reach the Service Core.
 - `EconomySystem`: awards and spends Build Budget.
 - `PressureSystem`: derives pressure from request count, backlog, route risk, and near-leaks.
