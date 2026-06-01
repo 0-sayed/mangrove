@@ -21,19 +21,18 @@ The player builds a software architecture on a 2D board. Components are nodes, p
 
 ## Graph Node Fields
 
-| Field          | Purpose                                                         |
-| -------------- | --------------------------------------------------------------- |
-| `id`           | Stable authored or runtime node id.                             |
-| `kind`         | Component family, such as ingress, boundary, buffer, or worker. |
-| `position`     | Grid cell or board coordinate.                                  |
-| `size`         | Grid footprint for hit testing and layout.                      |
-| `capacity`     | Optional deterministic throughput, storage, or routing value.   |
-| `prerequisite` | Build or usefulness condition.                                  |
-| `effect`       | Deterministic request transformation at this node.              |
+| Field           | Purpose                                                  |
+| --------------- | -------------------------------------------------------- |
+| `id`            | Stable authored or runtime node id.                      |
+| `componentType` | Component definition id or objective component identity. |
+| `position`      | Grid cell or board coordinate.                           |
+| `size`          | Grid footprint for hit testing and layout.               |
 
 Incident Portal and Service Core are graph nodes, but they are authored objectives rather than normal purchased components.
 
 Authored ports live in `GraphDef.ports`, not on graph nodes. Runtime node state such as idle, active, saturated, blocked, or warning belongs in simulator snapshots and preview results.
+
+Graph nodes own instance identity and layout only. Component behavior, ports, dependencies, stats, capacities, prerequisites, and deterministic effects come from `ComponentDef` plus simulator mechanics. If upgrade or modifier overrides are later needed, they must be explicit override fields with deterministic validation instead of ad hoc node behavior.
 
 ## Port Fields
 
@@ -60,37 +59,37 @@ Authored ports live in `GraphDef.ports`, not on graph nodes. Runtime node state 
 
 Initial port types:
 
-| Port type       | Meaning                                               |
-| --------------- | ----------------------------------------------------- |
-| `request.in`    | Accepts normal request traffic.                       |
-| `request.out`   | Emits normal request traffic.                         |
-| `reject.out`    | Emits rejected, malformed, poison, or unsafe traffic. |
-| `reject.in`     | Accepts rejected work for quarantine or dead letter.  |
-| `hit.out`       | Emits cache hits or already-satisfied requests.       |
-| `miss.out`      | Emits cache misses that need downstream work.         |
-| `write.out`     | Emits protected state-changing work.                  |
-| `write.in`      | Accepts state-changing write work.                    |
-| `read.out`      | Emits read work that needs durable state.             |
-| `read.in`       | Accepts read work.                                    |
-| `ack.out`       | Emits successful completion or acknowledgement.       |
-| `ack.in`        | Accepts successful completion or acknowledgement.     |
-| `telemetry.out` | Emits monitoring or support signal.                   |
-| `telemetry.in`  | Accepts monitoring or support signal.                 |
-| `insight.out`   | Emits revealed information or risk signals.           |
+| Port type       | Meaning                                                       |
+| --------------- | ------------------------------------------------------------- |
+| `request.in`    | Accepts normal request traffic.                               |
+| `request.out`   | Emits normal request traffic.                                 |
+| `reject.out`    | Emits rejected, malformed, poison, or unsafe traffic.         |
+| `reject.in`     | Accepts rejected work for quarantine or dead letter.          |
+| `hit.out`       | Emits cache hits or already-satisfied requests.               |
+| `miss.out`      | Emits cache misses that need downstream work.                 |
+| `write.out`     | Emits protected state-changing work.                          |
+| `write.in`      | Accepts state-changing write work.                            |
+| `read.out`      | Emits read work that needs durable state.                     |
+| `read.in`       | Accepts read work.                                            |
+| `ack.out`       | Emits successful completion or acknowledgement.               |
+| `ack.in`        | Accepts successful completion or acknowledgement.             |
+| `telemetry.out` | Emits monitoring or support signal.                           |
+| `telemetry.in`  | Accepts monitoring or support signal.                         |
+| `insight.out`   | Emits derived revealed-information events; not edge-routable. |
 
 Initial port compatibility:
 
-| Output type     | Compatible input or receiver                        |
-| --------------- | --------------------------------------------------- |
-| `request.out`   | `request.in`                                        |
-| `hit.out`       | `request.in`                                        |
-| `miss.out`      | `request.in`, `read.in`                             |
-| `reject.out`    | `reject.in`                                         |
-| `write.out`     | `write.in`                                          |
-| `read.out`      | `read.in`                                           |
-| `ack.out`       | `ack.in`                                            |
-| `telemetry.out` | `telemetry.in`                                      |
-| `insight.out`   | HUD and graph-warning support receivers, not nodes. |
+| Output type     | Compatible input           |
+| --------------- | -------------------------- |
+| `request.out`   | `request.in`               |
+| `hit.out`       | `request.in`               |
+| `miss.out`      | `request.in`, `read.in`    |
+| `reject.out`    | `reject.in`                |
+| `write.out`     | `write.in`                 |
+| `read.out`      | `read.in`                  |
+| `ack.out`       | `ack.in`                   |
+| `telemetry.out` | `telemetry.in`             |
+| `insight.out`   | None; derives HUD warnings |
 
 ## Edge Rules
 
@@ -100,6 +99,7 @@ Initial port compatibility:
 - Invalid links are rejected or shown with a blocking reason before wave start.
 - Disconnected components may exist only when their isolation is meaningful and visible.
 - Removing a node removes its owned edges and recalculates warnings deterministically.
+- `insight.out` does not create authored graph edges. Observability and analysis components emit derived insight events that HUD and graph-warning systems render from preview/simulator output.
 
 ## Compatibility Matrix
 
@@ -212,7 +212,9 @@ Schema/content validation must catch:
 - Missing entry or objective.
 - Unsupported request-flow cycles.
 - Unsupported fanout.
-- Component dependency violations.
+- Malformed component dependency references in authored content, such as unknown component ids or dependency ids.
 - Wave references to unknown portals, threats, components, or objectives.
 
 Preview and wave-start validation, not schema/content loading, must catch a missing authored minimum route for playable levels. This lets Level 1 start from a deliberately broken graph while still blocking wave start until the player connects the required route.
+
+Component dependency violations caused by the current graph shape must also stay in preview and wave-start validation. Hard-block dependency failures block start when they affect required request-flow routes; risky or teachable states remain loadable so the UI can surface the intended warning severity.

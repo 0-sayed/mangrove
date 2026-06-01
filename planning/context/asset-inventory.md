@@ -169,6 +169,7 @@ Add these after the first graph loop works:
 - `component-observability-beacon`
 - `component-durable-vault`
 - `component-dead-letter-trap`
+- `enemy-heavy-payload`
 - `enemy-malformed-glitch`
 - `enemy-hot-key-rush`
 - `enemy-hidden-spike`

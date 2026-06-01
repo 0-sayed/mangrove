@@ -54,8 +54,6 @@ The active runtime should pivot from fixed path/tower vocabulary to graph-first 
 - `graphId`
 - `startingState`
 - `availableComponents`
-- `startingNodes`
-- `startingEdges`
 - `waves`
 - `winCondition`
 - `lossCondition`
@@ -71,6 +69,8 @@ The active runtime should pivot from fixed path/tower vocabulary to graph-first 
 - `serviceCore`
 - `objectives`
 - `terrain`
+
+`GraphDef` is the single owner for authored initial topology. `LevelConfig.graphId` selects that topology, and `LevelConfig.startingState` owns level state such as budget, health, unlocks, selected wave, and tutorial flags. A level must not redefine `GraphDef.nodes` or `GraphDef.edges`; if a scenario needs a different starting graph, author a separate `GraphDef`.
 
 `GraphNodeDef` should include:
 
