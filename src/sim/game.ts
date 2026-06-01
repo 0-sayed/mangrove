@@ -205,10 +205,7 @@ function buildTower(
   };
 }
 
-function sellTower(
-  state: GameState,
-  command: Extract<Command, { type: "SellTower" }>
-): GameState {
+function sellTower(state: GameState, command: Extract<Command, { type: "SellTower" }>): GameState {
   if (!canModifyBuildout(state.phase)) {
     return state;
   }
@@ -232,10 +229,7 @@ function sellTower(
     },
     towers,
     enemies,
-    selection:
-      state.selection.entityId === tower.id
-        ? {}
-        : state.selection,
+    selection: state.selection.entityId === tower.id ? {} : state.selection,
     eventLog: pushEvent(state.eventLog, {
       tick: state.tick,
       type: "tower.sold",
@@ -614,9 +608,7 @@ function queuedEnemyCountForTower(
   towerInstanceId: string
 ): number {
   return enemies.filter(
-    (enemy) =>
-      enemy.status === "active" &&
-      enemy.queuedByTowerInstanceId === towerInstanceId
+    (enemy) => enemy.status === "active" && enemy.queuedByTowerInstanceId === towerInstanceId
   ).length;
 }
 
@@ -690,8 +682,7 @@ function targetImminentLiveEnemyForProcessor(
     }
 
     const deadlineDelta =
-      ticksUntilPathEnd(left, leftDef, map) -
-      ticksUntilPathEnd(right, rightDef, map);
+      ticksUntilPathEnd(left, leftDef, map) - ticksUntilPathEnd(right, rightDef, map);
 
     if (deadlineDelta !== 0) {
       return deadlineDelta;
@@ -755,7 +746,11 @@ function releaseUnconsumableQueuedEnemies(state: GameState): readonly SnapshotEn
     const queue = state.towers.find((candidate) => candidate.id === enemy.queuedByTowerInstanceId);
     const queueDef = queue ? state.towerDefsById[queue.towerId] : undefined;
 
-    if (!queue || queueDef?.kind !== "queue" || !queueHasCompatibleProcessorForEnemy(state, queue, queueDef, enemy)) {
+    if (
+      !queue ||
+      queueDef?.kind !== "queue" ||
+      !queueHasCompatibleProcessorForEnemy(state, queue, queueDef, enemy)
+    ) {
       return releaseQueuedEnemy(enemy, enemy.health, enemy.progress);
     }
 
@@ -813,7 +808,11 @@ function targetQueueableEnemyForTower(
   const queuePoint = { x: pad.x, y: pad.y };
   const coveredPathIds = coveredPathIdsForTower(state.map, queue, queueDef);
   const candidates = state.enemies.filter((enemy) => {
-    if (enemy.status !== "active" || enemy.queuedByTowerInstanceId || excludeEnemyIds.has(enemy.id)) {
+    if (
+      enemy.status !== "active" ||
+      enemy.queuedByTowerInstanceId ||
+      excludeEnemyIds.has(enemy.id)
+    ) {
       return false;
     }
 
@@ -1238,18 +1237,36 @@ function finalSpawnElapsedTick(wave: WaveDef | undefined): number {
 
 function rangePreviews(state: GameState): SimSnapshot["previews"]["ranges"] {
   const towerId = state.buildIntent.towerId;
-  if (!towerId) {
+  if (!state.map) {
     return [];
   }
 
-  const towerDef = state.towerDefsById[towerId];
-  if (!towerDef || !state.map) {
-    return [];
+  if (towerId) {
+    const towerDef = state.towerDefsById[towerId];
+
+    if (!towerDef) {
+      return [];
+    }
+
+    return state.map.buildPads
+      .filter((pad) => pad.allowedTowerKinds.includes(towerDef.kind))
+      .map((pad) => ({ towerId, padId: pad.id, radius: towerDef.range }));
   }
 
-  return state.map.buildPads
-    .filter((pad) => pad.allowedTowerKinds.includes(towerDef.kind))
-    .map((pad) => ({ towerId, padId: pad.id, radius: towerDef.range }));
+  const selectedTower = state.towers.find(
+    (tower) => tower.id === state.selection.entityId || tower.padId === state.selection.entityId
+  );
+  const selectedTowerDef = selectedTower ? state.towerDefsById[selectedTower.towerId] : undefined;
+
+  return selectedTower && selectedTowerDef
+    ? [
+        {
+          towerId: selectedTower.towerId,
+          padId: selectedTower.padId,
+          radius: selectedTowerDef.range
+        }
+      ]
+    : [];
 }
 
 function connectionPreviews(state: GameState): SimSnapshot["previews"]["connections"] {

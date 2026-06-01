@@ -340,9 +340,7 @@ describe("TD simulator core", () => {
   });
 
   it("allows building towers during active waves", () => {
-    const started = step(createFixtureGame(), [
-      { type: "StartWave", waveId: "wave-normal-flow" }
-    ]);
+    const started = step(createFixtureGame(), [{ type: "StartWave", waveId: "wave-normal-flow" }]);
     const built = step(started, [
       { type: "BuildTower", towerId: "request-processor", padId: "pad-processor-a" }
     ]);
@@ -545,8 +543,7 @@ describe("TD simulator core", () => {
     }
     const queuedEvent = queued.eventLog.events.find(
       (event) =>
-        event.type === "request.queued" &&
-        event.enemyInstanceId === "enemy:wave-normal-flow:0:0"
+        event.type === "request.queued" && event.enemyInstanceId === "enemy:wave-normal-flow:0:0"
     );
 
     expect(eventTypes(queued).has("request.queued")).toBe(true);
@@ -650,12 +647,13 @@ describe("TD simulator core", () => {
   });
 
   it("request queues do not buffer requests for incompatible connected processors", () => {
-    const incompatibleProcessorTowerDefs: readonly TowerDef[] = trafficSurgeTowerDefs.map((towerDef) =>
-      towerDef.id === "request-queue"
-        ? { ...towerDef, range: 99 }
-        : towerDef.id === "request-processor"
-          ? { ...towerDef, range: 99, targets: ["heavy"] }
-          : towerDef
+    const incompatibleProcessorTowerDefs: readonly TowerDef[] = trafficSurgeTowerDefs.map(
+      (towerDef) =>
+        towerDef.id === "request-queue"
+          ? { ...towerDef, range: 99 }
+          : towerDef.id === "request-processor"
+            ? { ...towerDef, range: 99, targets: ["heavy"] }
+            : towerDef
     );
     const started = step(
       createGame(trafficSurgeLevel, 123, {
@@ -722,7 +720,9 @@ describe("TD simulator core", () => {
             pressure: "low",
             hint: "Queue intake should precede processor work."
           },
-          spawns: [{ tick: 0, enemyId: "request-runner", pathId: "road-main", count: 1, intervalTicks: 1 }],
+          spawns: [
+            { tick: 0, enemyId: "request-runner", pathId: "road-main", count: 1, intervalTicks: 1 }
+          ],
           budgetReward: 0
         }
       ]
@@ -744,7 +744,9 @@ describe("TD simulator core", () => {
         { type: "StartWave", waveId: "wave-immediate" }
       ]
     );
-    const queueEventIndex = advanced.eventLog.events.findIndex((event) => event.type === "request.queued");
+    const queueEventIndex = advanced.eventLog.events.findIndex(
+      (event) => event.type === "request.queued"
+    );
     const processEventIndex = advanced.eventLog.events.findIndex(
       (event) =>
         event.type === "request.processed" &&
@@ -786,7 +788,9 @@ describe("TD simulator core", () => {
 
     const roadMain = trafficSurgeMap.paths.find((path) => path.id === pulledEvent.pathId);
     const processorPad = trafficSurgeMap.buildPads.find((pad) => pad.id === "pad-service-core-a");
-    const processorDef = trafficSurgeTowerDefs.find((towerDef) => towerDef.id === "request-processor");
+    const processorDef = trafficSurgeTowerDefs.find(
+      (towerDef) => towerDef.id === "request-processor"
+    );
 
     if (!roadMain || !processorPad || !processorDef) {
       throw new Error("Expected traffic surge processor release fixtures.");
@@ -795,9 +799,9 @@ describe("TD simulator core", () => {
     const releasePoint = pointAtPathProgress(roadMain, pulledEvent.progress);
 
     expect(pulledEvent.progress).toBeGreaterThan(queuedEvent.progress + 0.2);
-    expect(Math.hypot(releasePoint.x - processorPad.x, releasePoint.y - processorPad.y)).toBeLessThanOrEqual(
-      processorDef.range
-    );
+    expect(
+      Math.hypot(releasePoint.x - processorPad.x, releasePoint.y - processorPad.y)
+    ).toBeLessThanOrEqual(processorDef.range);
   });
 
   it("prioritizes imminent live leaks before draining queued backlog", () => {
@@ -881,7 +885,9 @@ describe("TD simulator core", () => {
             pressure: "medium",
             hint: "Burst traffic tests queue capacity."
           },
-          spawns: [{ tick: 0, enemyId: "burst-swarm", pathId: "road-main", count: 4, intervalTicks: 1 }],
+          spawns: [
+            { tick: 0, enemyId: "burst-swarm", pathId: "road-main", count: 4, intervalTicks: 1 }
+          ],
           budgetReward: 0
         }
       ]
@@ -891,7 +897,7 @@ describe("TD simulator core", () => {
         ? { ...towerDef, range: 99, combat: { ...towerDef.combat, cooldownTicks: 1 } }
         : towerDef.id === "request-processor"
           ? { ...towerDef, combat: { ...towerDef.combat, work: 0, cooldownTicks: 99 } }
-        : towerDef
+          : towerDef
     );
     const started = step(
       createGame(rapidBurstLevel, 123, {
@@ -1122,7 +1128,9 @@ describe("TD simulator core", () => {
         pressure: "low",
         hint: "Equal coverage should keep authored routing."
       },
-      spawns: [{ tick: 0, enemyId: "heavy-payload", pathId: "road-relief", count: 1, intervalTicks: 1 }],
+      spawns: [
+        { tick: 0, enemyId: "heavy-payload", pathId: "road-relief", count: 1, intervalTicks: 1 }
+      ],
       budgetReward: 0
     };
     const tieLevel: LevelConfig = {
@@ -1146,7 +1154,9 @@ describe("TD simulator core", () => {
       enemyId: "heavy-payload",
       pathId: "road-relief"
     });
-    expect(tied.eventLog.events).not.toContainEqual(expect.objectContaining({ type: "enemy.routed" }));
+    expect(tied.eventLog.events).not.toContainEqual(
+      expect.objectContaining({ type: "enemy.routed" })
+    );
   });
 
   it("leaks enemies at path end and applies town health work", () => {
@@ -1227,7 +1237,20 @@ describe("TD simulator core", () => {
   });
 
   it("exposes range previews for the current build intent", () => {
-    const state = step(createFixtureGame(), [{ type: "SetBuildIntent", towerId: "request-processor" }]);
+    const state = step(createFixtureGame(), [
+      { type: "SetBuildIntent", towerId: "request-processor" }
+    ]);
+
+    expect(toSnapshot(state).previews.ranges).toEqual([
+      { towerId: "request-processor", padId: "pad-processor-a", radius: requestProcessorDef.range }
+    ]);
+  });
+
+  it("keeps the placed tower range visible after building from a selected pad", () => {
+    const state = step(createFixtureGame(), [
+      { type: "SelectEntity", entityId: "pad-processor-a" },
+      { type: "BuildTower", towerId: "request-processor", padId: "pad-processor-a" }
+    ]);
 
     expect(toSnapshot(state).previews.ranges).toEqual([
       { towerId: "request-processor", padId: "pad-processor-a", radius: requestProcessorDef.range }
