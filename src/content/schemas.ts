@@ -9,6 +9,10 @@ const GridPointSchema = Type.Object(
   { x: Type.Number(), y: Type.Number() },
   { additionalProperties: false }
 );
+const GridCellPointSchema = Type.Object(
+  { x: Type.Integer(), y: Type.Integer() },
+  { additionalProperties: false }
+);
 
 const TowerKindSchema = Type.Union([
   Type.Literal("processor"),
@@ -27,6 +31,343 @@ const PressureLevelSchema = Type.Union([
   Type.Literal("medium"),
   Type.Literal("high")
 ]);
+
+const ComponentTypeSchema = Type.Union([
+  Type.Literal("incident-portal"),
+  Type.Literal("api-gateway"),
+  Type.Literal("request-processor"),
+  Type.Literal("service-core"),
+  Type.Literal("request-queue"),
+  Type.Literal("validation-gate"),
+  Type.Literal("cache-kiosk"),
+  Type.Literal("load-balancer-gate"),
+  Type.Literal("observability-beacon"),
+  Type.Literal("durable-vault"),
+  Type.Literal("dead-letter-trap")
+]);
+
+const ComponentFamilySchema = Type.Union([
+  Type.Literal("entry"),
+  Type.Literal("ingress"),
+  Type.Literal("worker"),
+  Type.Literal("objective"),
+  Type.Literal("buffer"),
+  Type.Literal("boundary"),
+  Type.Literal("cache"),
+  Type.Literal("router"),
+  Type.Literal("support"),
+  Type.Literal("state"),
+  Type.Literal("isolation")
+]);
+
+const PortTypeSchema = Type.Union([
+  Type.Literal("request.in"),
+  Type.Literal("request.out"),
+  Type.Literal("reject.out"),
+  Type.Literal("reject.in"),
+  Type.Literal("hit.out"),
+  Type.Literal("miss.out"),
+  Type.Literal("write.out"),
+  Type.Literal("write.in"),
+  Type.Literal("read.out"),
+  Type.Literal("read.in"),
+  Type.Literal("ack.out"),
+  Type.Literal("ack.in"),
+  Type.Literal("telemetry.out"),
+  Type.Literal("telemetry.in"),
+  Type.Literal("insight.out")
+]);
+
+const PortDirectionSchema = Type.Union([Type.Literal("input"), Type.Literal("output")]);
+const PortSideSchema = Type.Union([
+  Type.Literal("top"),
+  Type.Literal("right"),
+  Type.Literal("bottom"),
+  Type.Literal("left")
+]);
+const GraphEdgeTypeSchema = Type.Union([
+  Type.Literal("request-flow"),
+  Type.Literal("support"),
+  Type.Literal("telemetry")
+]);
+const GraphWarningSeveritySchema = Type.Union([
+  Type.Literal("hard-block"),
+  Type.Literal("invalid"),
+  Type.Literal("risky"),
+  Type.Literal("info")
+]);
+const GraphRouteStatusSchema = Type.Union([Type.Literal("valid"), Type.Literal("blocked")]);
+const GraphEditorModeSchema = Type.Union([
+  Type.Literal("inspect"),
+  Type.Literal("build"),
+  Type.Literal("connect"),
+  Type.Literal("pan"),
+  Type.Literal("route-preview")
+]);
+
+const GridSizeSchema = Type.Object(
+  { width: PositiveIntegerSchema, height: PositiveIntegerSchema },
+  { additionalProperties: false }
+);
+
+const GraphGridSchema = Type.Object(
+  {
+    width: PositiveIntegerSchema,
+    height: PositiveIntegerSchema,
+    cellSize: PositiveIntegerSchema
+  },
+  { additionalProperties: false }
+);
+
+const ComponentPortTemplateSchema = Type.Object(
+  {
+    id: IdSchema,
+    type: PortTypeSchema,
+    direction: PortDirectionSchema,
+    side: PortSideSchema,
+    capacity: Type.Optional(PositiveIntegerSchema),
+    label: Type.String({ minLength: 1 })
+  },
+  { additionalProperties: false }
+);
+
+const ComponentDependencySchema = Type.Object(
+  {
+    id: IdSchema,
+    label: Type.String({ minLength: 1 }),
+    requiredComponentTypes: Type.Array(ComponentTypeSchema, { minItems: 1 }),
+    severity: GraphWarningSeveritySchema,
+    invalidState: Type.String({ minLength: 1 })
+  },
+  { additionalProperties: false }
+);
+
+const ComponentDefSchema = Type.Object(
+  {
+    id: ComponentTypeSchema,
+    displayName: Type.String({ minLength: 1 }),
+    family: ComponentFamilySchema,
+    cost: NonNegativeNumberSchema,
+    footprint: GridSizeSchema,
+    ports: Type.Array(ComponentPortTemplateSchema),
+    allowedUpstream: Type.Array(ComponentTypeSchema),
+    allowedDownstream: Type.Array(ComponentTypeSchema),
+    dependencies: Type.Array(ComponentDependencySchema),
+    stats: Type.Record(Type.String({ minLength: 1 }), Type.Number()),
+    softwareShadow: Type.String({ minLength: 1 })
+  },
+  { additionalProperties: false }
+);
+
+const GraphNodeDefSchema = Type.Object(
+  {
+    id: IdSchema,
+    componentType: ComponentTypeSchema,
+    position: GridCellPointSchema,
+    size: GridSizeSchema
+  },
+  { additionalProperties: false }
+);
+
+const PortDefSchema = Type.Object(
+  {
+    id: IdSchema,
+    nodeId: IdSchema,
+    type: PortTypeSchema,
+    direction: PortDirectionSchema,
+    side: PortSideSchema,
+    capacity: Type.Optional(PositiveIntegerSchema),
+    label: Type.String({ minLength: 1 })
+  },
+  { additionalProperties: false }
+);
+
+const GraphEdgeDefSchema = Type.Object(
+  {
+    id: IdSchema,
+    fromNodeId: IdSchema,
+    fromPortId: IdSchema,
+    toNodeId: IdSchema,
+    toPortId: IdSchema,
+    edgeType: GraphEdgeTypeSchema
+  },
+  { additionalProperties: false }
+);
+
+const ObjectiveDefSchema = Type.Object(
+  {
+    id: IdSchema,
+    nodeId: IdSchema,
+    kind: Type.Union([
+      Type.Literal("incident-portal"),
+      Type.Literal("service-core"),
+      Type.Literal("durable-vault")
+    ]),
+    requiredForWaveStart: Type.Boolean()
+  },
+  { additionalProperties: false }
+);
+
+const GraphDefSchema = Type.Object(
+  {
+    id: IdSchema,
+    grid: GraphGridSchema,
+    nodes: Type.Array(GraphNodeDefSchema, { minItems: 1 }),
+    ports: Type.Array(PortDefSchema),
+    edges: Type.Array(GraphEdgeDefSchema),
+    incidentPortals: Type.Array(IdSchema, { minItems: 1 }),
+    serviceCore: IdSchema,
+    objectives: Type.Array(ObjectiveDefSchema, { minItems: 1 }),
+    terrain: Type.Array(
+      Type.Object(
+        {
+          id: IdSchema,
+          cells: Type.Array(GridPointSchema, { minItems: 1 }),
+          kind: Type.String({ minLength: 1 })
+        },
+        { additionalProperties: false }
+      )
+    )
+  },
+  { additionalProperties: false }
+);
+
+const ThreatTraitDefSchema = Type.Object(
+  {
+    id: IdSchema,
+    displayName: Type.String({ minLength: 1 }),
+    pressure: Type.String({ minLength: 1 }),
+    expectedCounterComponentType: ComponentTypeSchema,
+    failureMode: Type.String({ minLength: 1 })
+  },
+  { additionalProperties: false }
+);
+
+const GraphRequestDefSchema = Type.Object(
+  {
+    id: IdSchema,
+    kind: IdSchema,
+    workCost: PositiveIntegerSchema,
+    traversalSpeed: PositiveNumberSchema,
+    reward: NonNegativeNumberSchema,
+    leakDamage: PositiveIntegerSchema,
+    threatTraits: Type.Array(IdSchema),
+    softwareShadow: Type.String({ minLength: 1 })
+  },
+  { additionalProperties: false }
+);
+
+const GraphWaveSpawnSchema = Type.Object(
+  {
+    tick: Type.Integer({ minimum: 0 }),
+    requestId: IdSchema,
+    portalNodeId: IdSchema,
+    count: PositiveIntegerSchema,
+    intervalTicks: PositiveIntegerSchema
+  },
+  { additionalProperties: false }
+);
+
+const GraphWavePreviewSchema = Type.Object(
+  {
+    pressure: PressureLevelSchema,
+    hint: Type.String({ minLength: 1 }),
+    requiredGraphShape: Type.Array(ComponentTypeSchema, { minItems: 1 })
+  },
+  { additionalProperties: false }
+);
+
+const GraphWaveDefSchema = Type.Object(
+  {
+    id: IdSchema,
+    displayName: Type.String({ minLength: 1 }),
+    preview: GraphWavePreviewSchema,
+    spawnSchedule: Type.Array(GraphWaveSpawnSchema),
+    buildCountdownTicks: Type.Integer({ minimum: 0 }),
+    recapId: IdSchema
+  },
+  { additionalProperties: false }
+);
+
+const GraphItemRefSchema = Type.Object(
+  {
+    kind: Type.Union([
+      Type.Literal("node"),
+      Type.Literal("port"),
+      Type.Literal("edge"),
+      Type.Literal("request"),
+      Type.Literal("warning"),
+      Type.Literal("route"),
+      Type.Literal("grid-cell"),
+      Type.Literal("empty")
+    ]),
+    id: IdSchema
+  },
+  { additionalProperties: false }
+);
+
+const GraphWarningSchema = Type.Object(
+  {
+    id: IdSchema,
+    severity: GraphWarningSeveritySchema,
+    code: IdSchema,
+    message: Type.String({ minLength: 1 }),
+    target: Type.Optional(GraphItemRefSchema),
+    blocksWaveStart: Type.Boolean()
+  },
+  { additionalProperties: false }
+);
+
+const GraphRoutePreviewSchema = Type.Object(
+  {
+    id: IdSchema,
+    portalNodeId: IdSchema,
+    objectiveNodeId: IdSchema,
+    nodeIds: Type.Array(IdSchema, { minItems: 1 }),
+    edgeIds: Type.Array(IdSchema),
+    status: GraphRouteStatusSchema,
+    blockingWarningId: Type.Optional(IdSchema)
+  },
+  { additionalProperties: false }
+);
+
+const GraphPreviewSchema = Type.Object(
+  {
+    routes: Type.Array(GraphRoutePreviewSchema),
+    warnings: Type.Array(GraphWarningSchema),
+    focusedRouteId: Type.Optional(IdSchema)
+  },
+  { additionalProperties: false }
+);
+
+const ActivePortDragSchema = Type.Object(
+  {
+    sourceNodeId: IdSchema,
+    sourcePortId: IdSchema,
+    candidateTargetNodeId: Type.Optional(IdSchema),
+    candidateTargetPortId: Type.Optional(IdSchema),
+    invalidReason: Type.Optional(Type.String({ minLength: 1 }))
+  },
+  { additionalProperties: false }
+);
+
+const GraphEditorStateSchema = Type.Object(
+  {
+    mode: GraphEditorModeSchema,
+    selection: GraphItemRefSchema,
+    hover: GraphItemRefSchema,
+    activePortDrag: Type.Optional(ActivePortDragSchema),
+    camera: Type.Object(
+      {
+        pan: GridPointSchema,
+        zoom: PositiveNumberSchema
+      },
+      { additionalProperties: false }
+    ),
+    routePreviewEnabled: Type.Boolean()
+  },
+  { additionalProperties: false }
+);
 
 const TargetTagSchema = Type.Union([
   Type.Literal("ground"),
@@ -490,6 +831,18 @@ const SimEventSchema = Type.Union([
 export type PathDef = Static<typeof PathDefSchema>;
 export type BuildPadDef = Static<typeof BuildPadDefSchema>;
 export type MapDef = Static<typeof MapDefSchema>;
+export type ComponentDef = Static<typeof ComponentDefSchema>;
+export type GraphNodeDef = Static<typeof GraphNodeDefSchema>;
+export type PortDef = Static<typeof PortDefSchema>;
+export type GraphEdgeDef = Static<typeof GraphEdgeDefSchema>;
+export type ObjectiveDef = Static<typeof ObjectiveDefSchema>;
+export type GraphDef = Static<typeof GraphDefSchema>;
+export type ThreatTraitDef = Static<typeof ThreatTraitDefSchema>;
+export type GraphRequestDef = Static<typeof GraphRequestDefSchema>;
+export type GraphWaveDef = Static<typeof GraphWaveDefSchema>;
+export type GraphWarning = Static<typeof GraphWarningSchema>;
+export type GraphPreview = Static<typeof GraphPreviewSchema>;
+export type GraphEditorState = Static<typeof GraphEditorStateSchema>;
 export type TowerDef = Static<typeof TowerDefSchema>;
 export type EnemyDef = Static<typeof EnemyDefSchema>;
 export type WaveDef = Static<typeof WaveDefSchema>;
@@ -529,6 +882,14 @@ function createValidator<T>(schema: TSchema): (value: unknown) => ValidationResu
 export const validatePathDef = createValidator<PathDef>(PathDefSchema);
 export const validateBuildPadDef = createValidator<BuildPadDef>(BuildPadDefSchema);
 export const validateMapDef = createValidator<MapDef>(MapDefSchema);
+export const validateComponentDef = createValidator<ComponentDef>(ComponentDefSchema);
+export const validateGraphDef = createValidator<GraphDef>(GraphDefSchema);
+export const validateThreatTraitDef = createValidator<ThreatTraitDef>(ThreatTraitDefSchema);
+export const validateGraphRequestDef = createValidator<GraphRequestDef>(GraphRequestDefSchema);
+export const validateGraphWaveDef = createValidator<GraphWaveDef>(GraphWaveDefSchema);
+export const validateGraphWarning = createValidator<GraphWarning>(GraphWarningSchema);
+export const validateGraphPreview = createValidator<GraphPreview>(GraphPreviewSchema);
+export const validateGraphEditorState = createValidator<GraphEditorState>(GraphEditorStateSchema);
 export const validateTowerDef = createValidator<TowerDef>(TowerDefSchema);
 export const validateEnemyDef = createValidator<EnemyDef>(EnemyDefSchema);
 export const validateWaveDef = createValidator<WaveDef>(WaveDefSchema);
