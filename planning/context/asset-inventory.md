@@ -63,6 +63,12 @@ These assets are required for the graph-first direction.
 | `component-request-processor` | Core processing component           | 2x2 tiles   | `idle`, `processing`, `saturated`; 3-5 frames each |
 | `component-service-core`      | Protected Service Core graph target | 2x2 tiles   | `healthy`, `pressured`, `damaged`; 3-5 frames each |
 
+### Graph Request Assets
+
+| Asset id               | Purpose                       | Size target    | Animation             |
+| ---------------------- | ----------------------------- | -------------- | --------------------- |
+| `enemy-request-runner` | First graph request traversal | 16x16 or 24x24 | 4-frame run/glow loop |
+
 ## Historical TD Slice Assets
 
 These assets document the corrected TD007 first playable and may remain as transitional runtime aliases. They are not required for the active graph-first playable except when a migration task explicitly aliases them.
@@ -161,6 +167,7 @@ Add these after the first graph loop works:
 - `component-cache-kiosk`
 - `component-load-balancer-gate`
 - `component-observability-beacon`
+- `component-durable-vault`
 - `component-dead-letter-trap`
 - `enemy-malformed-glitch`
 - `enemy-hot-key-rush`

@@ -26,6 +26,7 @@ Use it to answer four questions before changing content or simulator behavior:
 - `planning/context/game-design.md` stays the high-level vision.
 - `planning/context/graph-task-contracts.md` owns active SG task acceptance contracts.
 - `planning/context/td-task-contracts.md` is historical/transitional after TD007.
+- `planning/context/software-components.md` is historical/transitional TD slice vocabulary; use `components.md`, `graph-contract.md`, and `mechanics-contract.md` for active graph-first component contracts.
 - `planning/roadmap/tasks.md` stays the agent-pickable execution order.
 - Current runtime files still describe the completed road/pad prototype until SG implementation tasks replace them.
 

@@ -78,8 +78,10 @@ The active runtime should pivot from fixed path/tower vocabulary to graph-first 
 - `componentType`
 - grid position
 - dimensions
-- ports
-- state
+
+Authored port definitions live only in `GraphDef.ports`; `PortDef.nodeId` associates each port with its owning node. Node-local port lists in runtime snapshots should be derived from that collection, not authored separately.
+
+Runtime node state such as active, saturated, blocked, or warning belongs in simulator snapshots and preview results, not authored content schemas.
 
 `PortDef` should include:
 
