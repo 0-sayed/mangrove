@@ -3,6 +3,8 @@ coverage
 node_modules
 playwright-report
 pnpm-lock.yaml
+.archon
+.serena
 planning/roadmap/tasks.md
 src/assets/vendor
 test-results

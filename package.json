@@ -23,7 +23,7 @@
     "knip": "knip",
     "audit": "pnpm audit --audit-level high",
     "build": "vite build",
-    "validate": "pnpm lint && pnpm typecheck && pnpm test && pnpm knip && pnpm audit && pnpm build",
+    "validate": "pnpm format && pnpm lint && pnpm typecheck && pnpm test && pnpm knip && pnpm audit && pnpm build",
     "prepare": "node scripts/install-hooks.mjs"
   },
   "dependencies": {
