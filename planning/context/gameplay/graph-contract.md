@@ -91,19 +91,19 @@ Initial port compatibility:
 
 ## Compatibility Matrix
 
-| From                 | Allowed downstream                                                             | Required condition                                                    |
-| -------------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
-| Incident Portal      | API Gateway                                                                    | Always required for a playable route.                                 |
-| API Gateway          | Validation Gate, Load Balancer, Request Queue, Request Processor, Cache Kiosk  | Must eventually reach Processor or Service Core through a valid path. |
-| Validation Gate      | Cache Kiosk, Request Queue, Request Processor, Load Balancer, Dead Letter Trap | `reject.out` may only connect to Dead Letter Trap.                    |
-| Load Balancer Gate   | Validation Gate, Cache Kiosk, Request Queue, Request Processor                 | Needs at least two valid downstream branches.                         |
-| Request Queue        | Request Processor, Dead Letter Trap                                            | Needs at least one reachable Processor consumer.                      |
-| Cache Kiosk          | Request Processor, Durable Vault, Service Core                                 | `miss.out` must reach Processor or Durable Vault.                     |
-| Request Processor    | Durable Vault, Service Core                                                    | Needed before queues/caches can prove value.                          |
-| Durable Vault        | Service Core                                                                   | Requires validated/protected write path once corruption unlocks.      |
-| Observability Beacon | No request-flow downstream initially                                           | Uses telemetry/support edges only.                                    |
-| Dead Letter Trap     | No downstream initially                                                        | Retry edges stay locked until retry-loop mechanics exist.             |
-| Service Core         | None                                                                           | Terminal objective.                                                   |
+| From                 | Allowed downstream                                                                           | Required condition                                                          |
+| -------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Incident Portal      | API Gateway                                                                                  | Always required for a playable route.                                       |
+| API Gateway          | Validation Gate, Load Balancer, Request Queue, Request Processor, Cache Kiosk                | Must eventually reach Processor or Service Core through a valid path.       |
+| Validation Gate      | Cache Kiosk, Request Queue, Request Processor, Load Balancer; Dead Letter Trap once unlocked | `reject.out` may only connect to Dead Letter Trap after quarantine unlocks. |
+| Load Balancer Gate   | Validation Gate, Cache Kiosk, Request Queue, Request Processor                               | Needs at least two valid downstream branches.                               |
+| Request Queue        | Request Processor; Dead Letter Trap once unlocked                                            | Needs at least one reachable Processor consumer.                            |
+| Cache Kiosk          | Request Processor, Durable Vault, Service Core                                               | `miss.out` must reach Processor or Durable Vault.                           |
+| Request Processor    | Durable Vault, Service Core                                                                  | Needed before queues/caches can prove value.                                |
+| Durable Vault        | Service Core                                                                                 | Requires validated/protected write path once corruption unlocks.            |
+| Observability Beacon | No request-flow downstream initially                                                         | Uses telemetry/support edges only.                                          |
+| Dead Letter Trap     | No downstream initially                                                                      | Retry edges stay locked until retry-loop mechanics exist.                   |
+| Service Core         | None                                                                                         | Terminal objective.                                                         |
 
 ## Dependency Matrix
 
@@ -198,8 +198,9 @@ Schema/content validation must catch:
 - Input-to-input or output-to-output edges.
 - Incompatible port types.
 - Missing entry or objective.
-- Missing minimum route for playable levels.
 - Unsupported request-flow cycles.
 - Unsupported fanout.
 - Component dependency violations.
 - Wave references to unknown portals, threats, components, or objectives.
+
+Preview and wave-start validation, not schema/content loading, must catch a missing authored minimum route for playable levels. This lets Level 1 start from a deliberately broken graph while still blocking wave start until the player connects the required route.

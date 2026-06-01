@@ -4,16 +4,16 @@ Levels teach software engineering through graph scenarios. Each level should int
 
 ## Graph-Native Level Ladder
 
-| Level | Scenario              | New pressure                                          | New answer                                         | Required graph idea                             | Software law                                         |
-| ----: | --------------------- | ----------------------------------------------------- | -------------------------------------------------- | ----------------------------------------------- | ---------------------------------------------------- |
-|     1 | First Request Path    | Missing route and basic request load                  | API Gateway, Request Processor, Service Core route | Valid entry-to-core path                        | Systems need explicit request paths.                 |
-|     2 | Burst Buffer          | Many requests arrive faster than one processor drains | Request Queue                                      | Queue with reachable consumer                   | Queues smooth bursts only when consumers drain them. |
-|     3 | Boundary Check        | Malformed traffic wastes downstream work              | Validation Gate                                    | Boundary before costly components, reject route | Validate at boundaries before expensive work.        |
-|     4 | Hot Path              | Repeated requests overload normal processing          | Cache Kiosk                                        | Hit path plus miss path                         | Caches protect hot paths but need miss handling.     |
-|     5 | Routing Pressure      | One route saturates while another has capacity        | Load Balancer Gate                                 | Controlled fanout to healthy branches           | Distribution helps only when targets are healthy.    |
-|     6 | Visibility Gap        | Hidden traits or weak routes are unclear              | Observability Beacon                               | Support/telemetry edge and warning reveal       | You cannot operate what you cannot see.              |
-|     7 | Durable State         | Writes can duplicate, corrupt, or arrive unsafe       | Durable Vault                                      | Protected write path                            | Durable state needs consistency and safe writes.     |
-|     8 | Unsafe Work Isolation | Poison or rejected work should not reenter main flow  | Dead Letter Trap                                   | Quarantine path from `reject.out`               | Unsafe work should be isolated, not retried blindly. |
+| Level | Scenario              | New pressure                                          | New answer                                         | Required graph idea                       | Software law                                         |
+| ----: | --------------------- | ----------------------------------------------------- | -------------------------------------------------- | ----------------------------------------- | ---------------------------------------------------- |
+|     1 | First Request Path    | Missing route and basic request load                  | API Gateway, Request Processor, Service Core route | Valid entry-to-core path                  | Systems need explicit request paths.                 |
+|     2 | Burst Buffer          | Many requests arrive faster than one processor drains | Request Queue                                      | Queue with reachable consumer             | Queues smooth bursts only when consumers drain them. |
+|     3 | Boundary Check        | Malformed traffic wastes downstream work              | Validation Gate                                    | Boundary before costly components         | Validate at boundaries before expensive work.        |
+|     4 | Hot Path              | Repeated requests overload normal processing          | Cache Kiosk                                        | Hit path plus miss path                   | Caches protect hot paths but need miss handling.     |
+|     5 | Routing Pressure      | One route saturates while another has capacity        | Load Balancer Gate                                 | Controlled fanout to healthy branches     | Distribution helps only when targets are healthy.    |
+|     6 | Visibility Gap        | Hidden traits or weak routes are unclear              | Observability Beacon                               | Support/telemetry edge and warning reveal | You cannot operate what you cannot see.              |
+|     7 | Durable State         | Writes can duplicate, corrupt, or arrive unsafe       | Durable Vault                                      | Protected write path                      | Durable state needs consistency and safe writes.     |
+|     8 | Unsafe Work Isolation | Poison or rejected work should not reenter main flow  | Dead Letter Trap                                   | Quarantine path from `reject.out`         | Unsafe work should be isolated, not retried blindly. |
 
 ## Current First Playable Target
 

@@ -85,7 +85,7 @@ The active runtime should pivot from fixed path/tower vocabulary to graph-first 
 
 - `id`
 - `nodeId`
-- `kind`
+- `type`
 - direction
 - local anchor position
 - compatibility tags
@@ -96,8 +96,8 @@ The active runtime should pivot from fixed path/tower vocabulary to graph-first 
 - `fromPortId`
 - `toPortId`
 - `edgeType`
-- compatibility result
-- warning state
+
+Compatibility results, warning states, and invalid reasons are derived by graph validation and preview systems; authored edges must not store those derived fields.
 
 `ComponentDef` should include:
 
@@ -112,14 +112,15 @@ The active runtime should pivot from fixed path/tower vocabulary to graph-first 
 - `states`
 - `softwareShadow`
 
-`EnemyDef` should include:
+`RequestDef` should include:
 
 - `id`
-- `health`
-- `speed`
+- `kind`
+- `workCost`
+- `traversalSpeed`
 - `reward`
 - `leakDamage`
-- `traits`
+- `threatTraits`
 - `softwareShadow`
 
 `WaveDef` should include:
@@ -127,7 +128,7 @@ The active runtime should pivot from fixed path/tower vocabulary to graph-first 
 - `id`
 - `preview`
 - `spawnSchedule`
-- `enemyTypes`
+- `requestTypes`
 - `buildCountdownTicks`
 - `recapId`
 

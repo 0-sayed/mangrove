@@ -83,11 +83,10 @@ Minimum valid route:
 
 Starting lessons:
 
-| Problem                         | Player action                                   | Software law                                     |
-| ------------------------------- | ----------------------------------------------- | ------------------------------------------------ |
-| No valid route                  | Connect entry to core through API and processor | Systems need an explicit request path.           |
-| Traffic reaches core unresolved | Add or connect Request Processor                | Throughput must sit on the path demand uses.     |
-| Burst pressure appears          | Add Request Queue with consumer                 | Buffers smooth bursts only when consumers drain. |
+| Problem                         | Player action                                   | Software law                                 |
+| ------------------------------- | ----------------------------------------------- | -------------------------------------------- |
+| No valid route                  | Connect entry to core through API and processor | Systems need an explicit request path.       |
+| Traffic reaches core unresolved | Add or connect Request Processor                | Throughput must sit on the path demand uses. |
 
 ## Component Spine
 
@@ -97,7 +96,7 @@ Prioritize concepts that map cleanly to visible graph verbs.
 | ------------------------ | -------------------- | ---------- | -------------------------------------------------- | -------- |
 | Ingress / API boundary   | API Gateway          | Accept     | First component after Incident Portal              | Early    |
 | Processor / consumer     | Request Processor    | Process    | Downstream of ingress, queue, cache, or validation | Early    |
-| Queue / message broker   | Request Queue        | Buffer     | Requires reachable processor consumer              | Early    |
+| Queue / message broker   | Request Queue        | Buffer     | Requires reachable processor consumer              | Level 2  |
 | Load balancing           | Load Balancer Gate   | Route      | Fanout through healthy downstream branches         | Early    |
 | Validation               | Validation Gate      | Reject     | Boundary before expensive downstream work          | Soon     |
 | Cache / Redis            | Cache Kiosk          | Shortcut   | Hit/miss ports plus downstream miss path           | Soon     |
