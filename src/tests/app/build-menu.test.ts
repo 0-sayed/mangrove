@@ -190,4 +190,72 @@ describe("build menu model", () => {
       })
     );
   });
+
+  it("shows built tower details when the occupied pad remains selected", () => {
+    expect(
+      buildPadMenuForSnapshot(trafficSurgeLevel, trafficSurgeMap, trafficSurgeTowerDefs, {
+        ...snapshot,
+        selection: { entityId: "pad-processor-a" },
+        towers: [
+          {
+            id: "request-processor@pad-processor-a#0",
+            towerId: "request-processor",
+            padId: "pad-processor-a",
+            cooldownRemainingTicks: 0
+          }
+        ]
+      })
+    ).toEqual(
+      expect.objectContaining({
+        selectedTowerId: "request-processor",
+        sellOption: expect.objectContaining({
+          towerInstanceId: "request-processor@pad-processor-a#0"
+        }),
+        activeInfo: expect.objectContaining({ towerId: "request-processor" })
+      })
+    );
+  });
+
+  it("includes inbound connection explanations for the inspected target tower", () => {
+    expect(
+      buildPadMenuForSnapshot(trafficSurgeLevel, trafficSurgeMap, trafficSurgeTowerDefs, {
+        ...snapshot,
+        selection: { entityId: "request-processor@pad-processor-a#0" },
+        previews: {
+          ranges: [],
+          connections: [
+            {
+              sourceId: "request-queue@pad-queue-a#0",
+              targetIds: ["request-processor@pad-processor-a#0"],
+              kind: "buffer-window"
+            }
+          ]
+        },
+        towers: [
+          {
+            id: "request-queue@pad-queue-a#0",
+            towerId: "request-queue",
+            padId: "pad-queue-a",
+            cooldownRemainingTicks: 0
+          },
+          {
+            id: "request-processor@pad-processor-a#0",
+            towerId: "request-processor",
+            padId: "pad-processor-a",
+            cooldownRemainingTicks: 0
+          }
+        ]
+      })
+    ).toEqual(
+      expect.objectContaining({
+        selectedTowerId: "request-processor",
+        activeInfo: expect.objectContaining({
+          towerId: "request-processor",
+          connectionExplanations: [
+            "Connected coverage: this queue can buffer traffic for Request Processor."
+          ]
+        })
+      })
+    );
+  });
 });

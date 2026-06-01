@@ -1257,6 +1257,18 @@ describe("TD simulator core", () => {
     ]);
   });
 
+  it("prefers selected occupied pad ranges over stale build intent", () => {
+    const state = step(createFixtureGame(), [
+      { type: "SetBuildIntent", towerId: "request-queue" },
+      { type: "BuildTower", towerId: "request-processor", padId: "pad-processor-a" },
+      { type: "SelectEntity", entityId: "pad-processor-a" }
+    ]);
+
+    expect(toSnapshot(state).previews.ranges).toEqual([
+      { towerId: "request-processor", padId: "pad-processor-a", radius: requestProcessorDef.range }
+    ]);
+  });
+
   it("clears build-intent range previews when a wave starts", () => {
     const selected = step(createFixtureGame(), [
       { type: "SetBuildIntent", towerId: "request-processor" }

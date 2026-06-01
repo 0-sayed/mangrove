@@ -58,7 +58,10 @@ export function buildPadMenuForSnapshot(
     (pad) =>
       pad.id === selectedPadId && !snapshot.towers.some((tower) => tower.padId === selectedPadId)
   );
-  const selectedTower = snapshot.towers.find((tower) => tower.id === snapshot.selection.entityId);
+  const selectedTower = snapshot.towers.find(
+    (tower) =>
+      tower.id === snapshot.selection.entityId || tower.padId === snapshot.selection.entityId
+  );
   const selectedTowerId = selectedTower?.towerId ?? snapshot.buildIntent.towerId;
   const selectedTowerDef = selectedTower
     ? towerDefs.find((towerDef) => towerDef.id === selectedTower.towerId)
@@ -122,11 +125,14 @@ function canModifyBuildout(phase: SimSnapshot["phase"]): boolean {
 
 function connectionExplanationsForSnapshot(
   snapshot: SimSnapshot,
-  sourceId: string,
+  towerInstanceId: string,
   towerDefs: readonly TowerDef[]
 ): string[] {
   return snapshot.previews.connections
-    .filter((connection) => connection.sourceId === sourceId)
+    .filter(
+      (connection) =>
+        connection.sourceId === towerInstanceId || connection.targetIds.includes(towerInstanceId)
+    )
     .flatMap((connection) => connectionExplanation(connection, towerDefs));
 }
 

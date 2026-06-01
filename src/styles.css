@@ -393,7 +393,7 @@ h1 {
   line-height: 1.25;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 1070px) {
   .build-bar--has-info {
     grid-template-columns: minmax(260px, 1fr);
     width: min(376px, calc(100vw - 28px));

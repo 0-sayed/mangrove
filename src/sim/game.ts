@@ -1241,6 +1241,21 @@ function rangePreviews(state: GameState): SimSnapshot["previews"]["ranges"] {
     return [];
   }
 
+  const selectedTower = state.towers.find(
+    (tower) => tower.id === state.selection.entityId || tower.padId === state.selection.entityId
+  );
+  const selectedTowerDef = selectedTower ? state.towerDefsById[selectedTower.towerId] : undefined;
+
+  if (selectedTower && selectedTowerDef) {
+    return [
+      {
+        towerId: selectedTower.towerId,
+        padId: selectedTower.padId,
+        radius: selectedTowerDef.range
+      }
+    ];
+  }
+
   if (towerId) {
     const towerDef = state.towerDefsById[towerId];
 
@@ -1253,20 +1268,7 @@ function rangePreviews(state: GameState): SimSnapshot["previews"]["ranges"] {
       .map((pad) => ({ towerId, padId: pad.id, radius: towerDef.range }));
   }
 
-  const selectedTower = state.towers.find(
-    (tower) => tower.id === state.selection.entityId || tower.padId === state.selection.entityId
-  );
-  const selectedTowerDef = selectedTower ? state.towerDefsById[selectedTower.towerId] : undefined;
-
-  return selectedTower && selectedTowerDef
-    ? [
-        {
-          towerId: selectedTower.towerId,
-          padId: selectedTower.padId,
-          radius: selectedTowerDef.range
-        }
-      ]
-    : [];
+  return [];
 }
 
 function connectionPreviews(state: GameState): SimSnapshot["previews"]["connections"] {
