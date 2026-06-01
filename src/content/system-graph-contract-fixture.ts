@@ -3,10 +3,12 @@ import type {
   GraphDef,
   GraphEditorState,
   GraphEdgeDef,
+  GraphNodeDef,
   GraphPreview,
   GraphRequestDef,
   GraphWarning,
   GraphWaveDef,
+  PortDef,
   ThreatTraitDef
 } from "@content/schemas";
 
@@ -129,6 +131,13 @@ export const systemGraphContractComponents: readonly ComponentDef[] = [
         direction: "output",
         side: "bottom",
         label: "State Write"
+      },
+      {
+        id: "read.out",
+        type: "read.out",
+        direction: "output",
+        side: "bottom",
+        label: "State Read"
       },
       {
         id: "telemetry.out",
@@ -687,35 +696,150 @@ export const systemGraphContractEditorState: GraphEditorState = {
 
 export const systemGraphCompatibilityExamples: readonly PortCompatibilityExample[] = [
   { fromType: "request.out", toType: "request.in", compatible: true },
+  { fromType: "hit.out", toType: "request.in", compatible: true },
+  { fromType: "miss.out", toType: "request.in", compatible: true },
   { fromType: "reject.out", toType: "reject.in", compatible: true },
   { fromType: "miss.out", toType: "read.in", compatible: true },
+  { fromType: "write.out", toType: "write.in", compatible: true },
+  { fromType: "read.out", toType: "read.in", compatible: true },
+  { fromType: "ack.out", toType: "ack.in", compatible: true },
   { fromType: "telemetry.out", toType: "telemetry.in", compatible: true },
+  { fromType: "request.out", toType: "request.out", compatible: false },
   { fromType: "insight.out", toType: "telemetry.in", compatible: false }
+] as const;
+
+const incompatiblePortNodes: readonly GraphNodeDef[] = [
+  {
+    id: "api-gateway-invalid-source",
+    componentType: "api-gateway",
+    position: { x: 4, y: 1 },
+    size: { width: 2, height: 2 }
+  },
+  {
+    id: "request-processor-invalid-target",
+    componentType: "request-processor",
+    position: { x: 8, y: 1 },
+    size: { width: 2, height: 2 }
+  }
+] as const;
+
+const incompatiblePortPorts: readonly PortDef[] = [
+  {
+    id: "request.out",
+    nodeId: "api-gateway-invalid-source",
+    type: "request.out",
+    direction: "output",
+    side: "right",
+    label: "Request Out"
+  },
+  {
+    id: "request.out",
+    nodeId: "request-processor-invalid-target",
+    type: "request.out",
+    direction: "output",
+    side: "right",
+    label: "Request Out"
+  }
 ] as const;
 
 const incompatiblePortEdge: GraphEdgeDef = {
   id: "edge-invalid-example",
-  fromNodeId: "api-gateway-1",
+  fromNodeId: "api-gateway-invalid-source",
   fromPortId: "request.out",
-  toNodeId: "request-processor-1",
+  toNodeId: "request-processor-invalid-target",
   toPortId: "request.out",
+  edgeType: "request-flow"
+};
+
+const requestFlowCycleNodes: readonly GraphNodeDef[] = [
+  {
+    id: "load-balancer-cycle",
+    componentType: "load-balancer-gate",
+    position: { x: 4, y: 7 },
+    size: { width: 2, height: 2 }
+  },
+  {
+    id: "validation-gate-cycle",
+    componentType: "validation-gate",
+    position: { x: 8, y: 7 },
+    size: { width: 2, height: 2 }
+  }
+] as const;
+
+const requestFlowCyclePorts: readonly PortDef[] = [
+  {
+    id: "request.in",
+    nodeId: "load-balancer-cycle",
+    type: "request.in",
+    direction: "input",
+    side: "left",
+    label: "Request In"
+  },
+  {
+    id: "out-a",
+    nodeId: "load-balancer-cycle",
+    type: "request.out",
+    direction: "output",
+    side: "right",
+    label: "Branch A"
+  },
+  {
+    id: "request.in",
+    nodeId: "validation-gate-cycle",
+    type: "request.in",
+    direction: "input",
+    side: "left",
+    label: "Request In"
+  },
+  {
+    id: "request.out",
+    nodeId: "validation-gate-cycle",
+    type: "request.out",
+    direction: "output",
+    side: "right",
+    label: "Validated"
+  }
+] as const;
+
+const requestFlowCycleSetupEdge: GraphEdgeDef = {
+  id: "edge-cycle-setup",
+  fromNodeId: "load-balancer-cycle",
+  fromPortId: "out-a",
+  toNodeId: "validation-gate-cycle",
+  toPortId: "request.in",
   edgeType: "request-flow"
 };
 
 const requestFlowCycleEdge: GraphEdgeDef = {
   id: "edge-cycle-example",
-  fromNodeId: "request-processor-1",
+  fromNodeId: "validation-gate-cycle",
   fromPortId: "request.out",
-  toNodeId: "api-gateway-1",
+  toNodeId: "load-balancer-cycle",
   toPortId: "request.in",
   edgeType: "request-flow"
+};
+
+const unsupportedFanoutNode: GraphNodeDef = {
+  id: "request-queue-fanout-target",
+  componentType: "request-queue",
+  position: { x: 8, y: 1 },
+  size: { width: 2, height: 2 }
+};
+
+const unsupportedFanoutPort: PortDef = {
+  id: "request.in",
+  nodeId: "request-queue-fanout-target",
+  type: "request.in",
+  direction: "input",
+  side: "left",
+  label: "Request In"
 };
 
 const unsupportedFanoutEdge: GraphEdgeDef = {
   id: "edge-fanout-example",
   fromNodeId: "api-gateway-1",
   fromPortId: "request.out",
-  toNodeId: "service-core",
+  toNodeId: "request-queue-fanout-target",
   toPortId: "request.in",
   edgeType: "request-flow"
 };
@@ -739,6 +863,8 @@ export const systemGraphContractValidationCases: readonly GraphValidationCase[] 
     graph: {
       ...systemGraphContractGraph,
       id: "graph-incompatible-port-edge",
+      nodes: [...systemGraphContractGraph.nodes, ...incompatiblePortNodes],
+      ports: [...systemGraphContractGraph.ports, ...incompatiblePortPorts],
       edges: [...systemGraphContractGraph.edges, incompatiblePortEdge]
     }
   },
@@ -749,7 +875,9 @@ export const systemGraphContractValidationCases: readonly GraphValidationCase[] 
     graph: {
       ...systemGraphContractGraph,
       id: "graph-cycle-request-flow",
-      edges: [...systemGraphContractGraph.edges, requestFlowCycleEdge]
+      nodes: [...systemGraphContractGraph.nodes, ...requestFlowCycleNodes],
+      ports: [...systemGraphContractGraph.ports, ...requestFlowCyclePorts],
+      edges: [...systemGraphContractGraph.edges, requestFlowCycleSetupEdge, requestFlowCycleEdge]
     }
   },
   {
@@ -759,6 +887,8 @@ export const systemGraphContractValidationCases: readonly GraphValidationCase[] 
     graph: {
       ...systemGraphContractGraph,
       id: "graph-unsupported-fanout",
+      nodes: [...systemGraphContractGraph.nodes, unsupportedFanoutNode],
+      ports: [...systemGraphContractGraph.ports, unsupportedFanoutPort],
       edges: [...systemGraphContractGraph.edges, unsupportedFanoutEdge]
     }
   }
