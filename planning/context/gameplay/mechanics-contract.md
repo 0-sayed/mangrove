@@ -82,7 +82,7 @@ The simulator should keep a stable tick order so visuals and tests stay explaina
 |     4 | Spawn due requests        | Authored wave spawns create requests at Incident Portal output ports.                     |
 |     5 | Move requests along edges | Active requests advance by deterministic edge progress.                                   |
 |     6 | Apply node effects        | Components validate, process, buffer, route, cache, reveal, persist, or quarantine.       |
-|     7 | Resolve terminal outcomes | Requests resolve, leak, corrupt, backlog, or enter quarantine.                            |
+|     7 | Resolve terminal outcomes | Requests resolve, leak, corrupt, backlog, count as boundary rejects, or enter quarantine. |
 |     8 | Derive snapshot           | Previews, warnings, meters, events, hash, and render snapshot are derived from state.     |
 
 If runtime order changes, this table and simulator tests must change together.
@@ -94,12 +94,12 @@ If runtime order changes, this table and simulator tests must change together.
 | Active      | Request is traversing an edge or entering a node.                        | Moves each tick unless held by a component. | Resolved, leaked, queued, rejected, or continued.   |
 | Queued      | Request is stored by a Request Queue and waits for a reachable consumer. | Does not move along edges.                  | Released to Request Processor or overflows.         |
 | Processing  | Request is being worked by a Request Processor.                          | Node-local progress only.                   | Resolved or returned to active flow.                |
-| Rejected    | Request was classified as invalid, malformed, poison, or unsafe.         | Follows reject route if connected.          | Quarantined, leaked, or blocked.                    |
+| Rejected    | Request was classified as invalid, malformed, poison, or unsafe.         | Follows reject route if connected.          | Boundary rejected, quarantined, leaked, or blocked. |
 | Quarantined | Request is isolated in Dead Letter Trap.                                 | Does not continue request-flow traversal.   | Resolved as safe containment.                       |
 | Resolved    | Request completed safely.                                                | Removed from active play.                   | Awards Build Budget or recap metric.                |
 | Leaked      | Request reached an objective in a harmful state.                         | Removed from active play.                   | Reduces Service Core Health or objective integrity. |
 
-Queued and rejected requests are still requests. Components transform them; they do not vanish without an event.
+Queued and rejected requests are still requests. Components transform them; they do not vanish without an event. In Level 3 Boundary Check, malformed requests rejected by Validation Gate may terminate locally as a visible boundary reject metric before Dead Letter Trap unlocks. After Dead Letter Trap unlocks, rejected work should follow a `reject.out` route to quarantine instead of using the local boundary reject outcome.
 
 ## Component Contracts
 

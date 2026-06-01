@@ -21,30 +21,42 @@ The player builds a software architecture on a 2D board. Components are nodes, p
 
 ## Graph Node Fields
 
-| Field          | Purpose                                                          |
-| -------------- | ---------------------------------------------------------------- |
-| `id`           | Stable authored or runtime node id.                              |
-| `kind`         | Component family, such as ingress, boundary, buffer, or worker.  |
-| `position`     | Grid cell or board coordinate.                                   |
-| `size`         | Grid footprint for hit testing and layout.                       |
-| `ports`        | Named ports exposed by the node.                                 |
-| `state`        | Runtime state such as idle, active, saturated, blocked, warning. |
-| `capacity`     | Optional deterministic throughput, storage, or routing value.    |
-| `prerequisite` | Build or usefulness condition.                                   |
-| `effect`       | Deterministic request transformation at this node.               |
+| Field          | Purpose                                                         |
+| -------------- | --------------------------------------------------------------- |
+| `id`           | Stable authored or runtime node id.                             |
+| `kind`         | Component family, such as ingress, boundary, buffer, or worker. |
+| `position`     | Grid cell or board coordinate.                                  |
+| `size`         | Grid footprint for hit testing and layout.                      |
+| `capacity`     | Optional deterministic throughput, storage, or routing value.   |
+| `prerequisite` | Build or usefulness condition.                                  |
+| `effect`       | Deterministic request transformation at this node.              |
 
 Incident Portal and Service Core are graph nodes, but they are authored objectives rather than normal purchased components.
 
+Authored ports live in `GraphDef.ports`, not on graph nodes. Runtime node state such as idle, active, saturated, blocked, or warning belongs in simulator snapshots and preview results.
+
 ## Port Fields
 
-| Field       | Purpose                                                   |
-| ----------- | --------------------------------------------------------- |
-| `id`        | Stable port id unique within a node.                      |
-| `type`      | Compatibility type, such as `request.out` or `reject.in`. |
-| `direction` | `input` or `output`.                                      |
-| `side`      | Visual side of the node border.                           |
-| `capacity`  | Optional edge count or traffic limit.                     |
-| `label`     | Short inspect/tooltip name.                               |
+| Field       | Purpose                                                        |
+| ----------- | -------------------------------------------------------------- |
+| `id`        | Stable port id unique within its owning node.                  |
+| `nodeId`    | Owning graph node id.                                          |
+| `type`      | Compatibility type, such as `request.out` or `reject.in`.      |
+| `direction` | `input` or `output`.                                           |
+| `side`      | Visual side of the node border.                                |
+| `capacity`  | Optional edge count or traffic limit.                          |
+| `label`     | Short inspect/tooltip name; may reuse names across components. |
+
+## Edge Fields
+
+| Field        | Purpose                                   |
+| ------------ | ----------------------------------------- |
+| `id`         | Stable edge id unique within the graph.   |
+| `fromNodeId` | Owning node for the output endpoint.      |
+| `fromPortId` | Output port id scoped to `fromNodeId`.    |
+| `toNodeId`   | Owning node for the input endpoint.       |
+| `toPortId`   | Input port id scoped to `toNodeId`.       |
+| `edgeType`   | Request-flow, support, or telemetry edge. |
 
 Initial port types:
 
@@ -91,19 +103,19 @@ Initial port compatibility:
 
 ## Compatibility Matrix
 
-| From                 | Allowed downstream                                                                           | Required condition                                                          |
-| -------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| Incident Portal      | API Gateway                                                                                  | Always required for a playable route.                                       |
-| API Gateway          | Validation Gate, Load Balancer, Request Queue, Request Processor, Cache Kiosk                | Must eventually reach Processor or Service Core through a valid path.       |
-| Validation Gate      | Cache Kiosk, Request Queue, Request Processor, Load Balancer; Dead Letter Trap once unlocked | `reject.out` may only connect to Dead Letter Trap after quarantine unlocks. |
-| Load Balancer Gate   | Validation Gate, Cache Kiosk, Request Queue, Request Processor                               | Needs at least two valid downstream branches.                               |
-| Request Queue        | Request Processor; Dead Letter Trap once unlocked                                            | Needs at least one reachable Processor consumer.                            |
-| Cache Kiosk          | Request Processor, Durable Vault, Service Core                                               | `miss.out` must reach Processor or Durable Vault.                           |
-| Request Processor    | Durable Vault, Service Core                                                                  | Needed before queues/caches can prove value.                                |
-| Durable Vault        | Service Core                                                                                 | Requires validated/protected write path once corruption unlocks.            |
-| Observability Beacon | No request-flow downstream initially                                                         | Uses telemetry/support edges only.                                          |
-| Dead Letter Trap     | No downstream initially                                                                      | Retry edges stay locked until retry-loop mechanics exist.                   |
-| Service Core         | None                                                                                         | Terminal objective.                                                         |
+| From                 | Allowed downstream                                                                                | Required condition                                                          |
+| -------------------- | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Incident Portal      | API Gateway                                                                                       | Always required for a playable route.                                       |
+| API Gateway          | Validation Gate, Load Balancer Gate, Request Queue, Request Processor, Cache Kiosk                | Must eventually reach Processor or Service Core through a valid path.       |
+| Validation Gate      | Cache Kiosk, Request Queue, Request Processor, Load Balancer Gate; Dead Letter Trap once unlocked | `reject.out` may only connect to Dead Letter Trap after quarantine unlocks. |
+| Load Balancer Gate   | Validation Gate, Cache Kiosk, Request Queue, Request Processor                                    | Needs at least two valid downstream branches.                               |
+| Request Queue        | Request Processor; Dead Letter Trap once unlocked                                                 | Needs at least one reachable Processor consumer.                            |
+| Cache Kiosk          | Request Processor, Durable Vault, Service Core                                                    | `miss.out` must reach Processor or Durable Vault.                           |
+| Request Processor    | Durable Vault, Service Core                                                                       | Needed before queues/caches can prove value.                                |
+| Durable Vault        | Service Core                                                                                      | Requires validated/protected write path once corruption unlocks.            |
+| Observability Beacon | No request-flow downstream initially                                                              | Uses telemetry/support edges only.                                          |
+| Dead Letter Trap     | No downstream initially                                                                           | Retry edges stay locked until retry-loop mechanics exist.                   |
+| Service Core         | None                                                                                              | Terminal objective.                                                         |
 
 ## Dependency Matrix
 
@@ -147,7 +159,7 @@ Warnings:
 - Disconnected useful component.
 - Queue backpressure or overflow risk while a reachable consumer exists.
 - Cache with no miss path.
-- Load Balancer branch weaker than expected.
+- Load Balancer Gate branch weaker than expected.
 - Observability support edge with no hidden or ambiguous threat.
 - Durable Vault exposed to unvalidated writes after state threats unlock.
 
@@ -193,8 +205,8 @@ Effects must live in the simulator. Phaser and React render the resulting snapsh
 
 Schema/content validation must catch:
 
-- Duplicate node, port, and edge ids.
-- Missing referenced nodes or ports.
+- Duplicate node ids, edge ids, or port ids within the same owning node.
+- Missing referenced endpoint node or node-scoped port.
 - Input-to-input or output-to-output edges.
 - Incompatible port types.
 - Missing entry or objective.

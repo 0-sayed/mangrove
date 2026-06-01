@@ -95,9 +95,13 @@ Runtime node state such as active, saturated, blocked, or warning belongs in sim
 `GraphEdgeDef` should include:
 
 - `id`
+- `fromNodeId`
 - `fromPortId`
+- `toNodeId`
 - `toPortId`
 - `edgeType`
+
+Edge endpoints are node-scoped: `fromPortId` resolves inside `fromNodeId`, and `toPortId` resolves inside `toNodeId`. This allows common component-local port ids such as `request.in` while keeping every edge endpoint unambiguous.
 
 Compatibility results, warning states, and invalid reasons are derived by graph validation and preview systems; authored edges must not store those derived fields.
 
