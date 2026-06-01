@@ -1,5 +1,7 @@
 # Software Component Catalog
 
+Historical/transitional TD slice reference only. Active graph-first component contracts live in `planning/context/gameplay/components.md`, with graph validity in `planning/context/gameplay/graph-contract.md` and mechanics in `planning/context/gameplay/mechanics-contract.md`.
+
 ## Methodology
 
 Every buildable item must have:
@@ -12,11 +14,11 @@ Every buildable item must have:
 
 Do not add a generic component whose only behavior is direct damage. If the real component does not attack, its game behavior should not look like an attack.
 
-The runtime source of truth for the first slice lives in `src/content/software-components.ts`.
+The runtime source of truth for the completed TD prototype lives in `src/content/software-components.ts` until SG implementation tasks replace it.
 The expanded gameplay planning source lives in `planning/context/gameplay/components.md`.
 Exact behavior and interaction rules live in `planning/context/gameplay/mechanics-contract.md`.
 
-## First-Slice Components
+## Historical TD First-Slice Components
 
 | Component          | Software concept                   | Game verb | Behavior                                                                               | Visual method                                                                         |
 | ------------------ | ---------------------------------- | --------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
@@ -26,6 +28,7 @@ Exact behavior and interaction rules live in `planning/context/gameplay/mechanic
 
 ## Catalog Rules
 
+- These rules apply to the historical TD prototype, not the active graph-first Level 1 contract.
 - Player-facing labels use component names: `Request Processor`, `Request Queue`, `Load Balancer Gate`.
 - Short HUD names use `Processor`, `Queue`, `Balancer`.
 - Processor role is `processing`, not `attack`.

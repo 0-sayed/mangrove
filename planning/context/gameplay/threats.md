@@ -1,55 +1,49 @@
 # Threat Catalog
 
-Threats are enemy behaviors and wave pressures that force the player to build a better software system.
+Threats are request traits and wave pressures that force the player to build a better software system.
 
-Runtime source for the current slice:
+Runtime source files still describe the TD007 road/pad prototype until SG implementation tasks replace them. Active threat design is graph-native.
 
-- `src/content/traffic-surge-level.ts`
+## Graph-Native Threat Traits
 
-## First-Slice Enemies
-
-| Enemy          | Id               | Health | Speed | Leak damage | Reward | Traits                   | Debut       |
-| -------------- | ---------------- | -----: | ----: | ----------: | -----: | ------------------------ | ----------- |
-| Request Runner | `request-runner` |      3 |  0.25 |           1 |      2 | `normal-request`         | Normal Flow |
-| Burst Swarm    | `burst-swarm`    |      1 |  0.32 |           1 |      1 | `burst-traffic`, `swarm` | Burst Surge |
-| Heavy Payload  | `heavy-payload`  |      8 |  0.14 |           3 |      5 | `large-job`, `heavy`     | Hot Shard   |
-
-## Threat Roles
-
-| Threat               | Pressure shape                   | What it punishes                             | Expected answer                             | Software lesson                                              |
-| -------------------- | -------------------------------- | -------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------ |
-| Request Runner       | Basic steady traffic             | No processor near the road                   | Request Processor                           | Throughput needs capacity close to demand.                   |
-| Burst Swarm          | Many fast, low-health enemies    | Single-target processing without buffer time | Request Queue connected to nearby Processor | A queue smooths bursts only when consumers can pull from it. |
-| Heavy Payload        | Few slow, high-health enemies    | Weak sustained processing and late reactions | Processor coverage before the core          | Expensive work needs enough service capacity.                |
-| Relief-lane pressure | Traffic appears on `road-relief` | One-lane defenses and blind routing          | Load Balancer Gate plus downstream coverage | Balancing only works if targets are healthy.                 |
+| Threat           | Trait             | Movement                                                | Component effect                                               | Required counter                                     | Warning metric                                       | Failure result                                            |
+| ---------------- | ----------------- | ------------------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------- | --------------------------------------------------------- |
+| Request Runner   | `normal-request`  | Traverses the first valid request-flow route.           | Request Processor spends work and resolves it.                 | API Gateway, Request Processor, Service Core route.  | Missing route, unresolved traffic near core.         | Service Core Health leak.                                 |
+| Burst Swarm      | `burst`           | Many requests spawn close together on the same route.   | Queue stores temporarily; Processor drains.                    | Request Queue with reachable Request Processor.      | Backlog depth, queue capacity, processor drain rate. | Overflow, leak, or pressure spike.                        |
+| Heavy Payload    | `large-job`       | Slow request with high work requirement.                | Processor spends multiple ticks; routing can distribute load.  | More processing capacity or healthier route.         | Work remaining near Service Core.                    | High-damage leak or delayed backlog.                      |
+| Malformed Glitch | `malformed`       | Looks like normal traffic until inspected or validated. | Validation Gate rejects it at the boundary before costly work. | Validation Gate before expensive work.               | Malformed share, rejected count, wasted work.        | Capacity waste, unsafe pass-through, possible corruption. |
+| Hot Key Rush     | `hot-key`         | Repeated similar requests follow a hot path.            | Cache Kiosk resolves hits and sends misses downstream.         | Cache Kiosk with valid miss path.                    | Repeated-key count, cache miss route status.         | Processor overload or stale-cache warning.                |
+| Branch Flood     | `branch-pressure` | Pressure concentrates on one downstream path.           | Load Balancer Gate chooses among healthy branches.             | Load Balancer Gate plus healthy downstream capacity. | Branch health difference, weak-route warning.        | Overloaded branch leaks while other capacity idles.       |
+| Hidden Spike     | `hidden`          | Count, trait, or route risk is unclear until revealed.  | Observability Beacon exposes hidden trait or weak route.       | Observability Beacon support edge.                   | Unknown trait count, blind route risk.               | Surprise overload or unexplained leak.                    |
+| Duplicate Write  | `duplicate-write` | Multiple copies attempt state-changing work.            | Durable Vault and validation/idempotency absorb duplicates.    | Protected write path to Durable Vault.               | Duplicate-key count, unsafe write route.             | Data integrity damage or repeated side effects.           |
+| Poison Job       | `poison`          | Unsafe request should not be processed normally.        | Validation or queue reject sends it to Dead Letter Trap.       | Dead Letter Trap fed by `reject.out`.                | Poison in main path, missing quarantine.             | System damage, blocked queue, or repeated failure.        |
 
 ## Threat Design Rules
 
-- Enemies move continuously by path progress; they are not lifecycle stages.
-- A threat must be readable from movement, count, health, route, or visible trait.
-- The player should see why a leak happened: no coverage, no buffer, overloaded route, or insufficient capacity.
-- A new threat should debut alone or with familiar enemies before it is mixed into harder waves.
+- A threat must be readable from route, count, trait icon, warning, component reaction, or recap metric.
+- A threat must have at least one deterministic counter.
+- The player should see why a failure happened: missing route, invalid edge, no consumer, overload, weak branch, missing validation, hidden risk, corrupt write, or no quarantine.
+- In Level 3 Boundary Check, malformed requests rejected by Validation Gate are consumed as a visible boundary reject metric; they do not require `reject.out` routing until Dead Letter Trap unlocks in Level 8.
+- After Dead Letter Trap unlocks, `reject.out` should feed quarantine instead of silently consuming rejected work.
+- A new trait should debut alone or with familiar traits before it is mixed into harder waves.
 - If a threat requires a specific answer, preview that pressure before the wave starts.
-- Do not add hidden resistances or invisible counters in the first playable slice.
+- Do not add hidden resistances or invisible counters in the first graph playable.
 
 ## Asset Targets
 
-| Threat         | Runtime asset target   |
-| -------------- | ---------------------- |
-| Request Runner | `enemy-request-runner` |
-| Burst Swarm    | `enemy-burst-swarm`    |
-| Heavy Payload  | `enemy-heavy-payload`  |
+| Threat           | Runtime asset target     |
+| ---------------- | ------------------------ |
+| Request Runner   | `enemy-request-runner`   |
+| Burst Swarm      | `enemy-burst-swarm`      |
+| Heavy Payload    | `enemy-heavy-payload`    |
+| Malformed Glitch | `enemy-malformed-glitch` |
+| Hot Key Rush     | `enemy-hot-key-rush`     |
+| Hidden Spike     | `enemy-hidden-spike`     |
+| Duplicate Write  | `enemy-duplicate-write`  |
+| Poison Job       | `enemy-poison-job`       |
 
-Resolved, leak, and health-loss effects should stay readable separately from enemy sprites.
+Resolved, leak, corruption, quarantine, and health-loss effects should stay readable separately from enemy sprites.
 
-## Future Threat Ideas
+## Promotion Rule
 
-| Threat            | Battlefield behavior                                            | Component answer     | Software concept                   |
-| ----------------- | --------------------------------------------------------------- | -------------------- | ---------------------------------- |
-| Malformed Glitch  | Looks like normal traffic but wastes processing unless filtered | Validation Gate      | Input validation at boundaries     |
-| Duplicate Request | Splits into duplicate enemies unless neutralized                | Idempotency Guard    | Idempotent writes and request keys |
-| Poison Job        | Cannot be processed safely by normal processors                 | Dead Letter Trap     | Isolation and dead-letter queues   |
-| Hidden Spike      | Conceals count or trait until near the core                     | Observability Beacon | Telemetry and early warning        |
-| Hot Key Rush      | Repeated same-pattern enemies arrive in clusters                | Cache Kiosk          | Cache hot paths, watch staleness   |
-
-Future threats should be promoted only when their counter creates a visible, testable mechanic.
+Future threats should be promoted only when their counter creates a visible, testable graph mechanic.

@@ -1,6 +1,10 @@
 # TD Task Contracts
 
-This file holds the detailed acceptance contracts for tasks listed in `planning/roadmap/tasks.md`.
+> **Historical after TD007:** These contracts describe the completed road/pad/range tower-defense prototype slice. They are useful for understanding existing runtime behavior, but they are not the active roadmap for new work.
+>
+> Active graph-first work starts from `planning/context/graph-task-contracts.md`.
+
+This file holds historical/transitional acceptance contracts for TD001-TD007 and superseded TD008-TD012 planning.
 
 `tasks.md` should stay as the agent-pickable task index and execution-wave table. Put detailed task scope here or in the relevant context file.
 
@@ -149,4 +153,106 @@ Must cover:
 - Balance pass for a compact three-wave first playable: build Request Processor, add Request Queue under swarm pressure, use Load Balancer Gate when route pressure appears, then see recap.
 - Playtest notes must confirm whether the player can explain processor throughput, queue buffering, and load-balancer routing from visible behavior.
 - Browser smoke for visible roads, enemies, components, HUD, and no blocking console errors.
+- Typecheck and focused tests.
+
+## TD008 - Define Validation Checkpoint Gameplay Contracts
+
+Superseded by graph-first SG tasks. Validation remains a future graph-native component/threat after SG foundation exists.
+
+Goal:
+
+- Preserve the historical TD Validation Checkpoint plan as prototype context. Do not implement this as the next slice; translate the useful validation ideas into graph-native SG work after the graph foundation exists.
+
+Must cover:
+
+- Update `planning/context/gameplay/mechanics-contract.md` with Validation Gate behavior, malformed traffic rules, target priority, failure modes, visual contract, and gameplay constants.
+- Update `planning/context/gameplay/components.md` with Validation Gate role, dependency, game verb, software shadow, and component relationships.
+- Update `planning/context/gameplay/threats.md` with Malformed Glitch pressure shape, what it punishes, expected answer, and readable traits.
+- Update `planning/context/gameplay/levels.md` and `planning/context/gameplay/waves.md` with a compact Validation Checkpoint level and wave script.
+- Update `planning/context/asset-inventory.md` only for the assets required by this slice.
+- Keep the new slice to one new component family and one new enemy family.
+
+Do not implement simulator, Phaser, HUD, or runtime content here.
+
+## TD009 - Implement Malformed Traffic And Validation Filtering
+
+Superseded by graph-first SG tasks. Validation remains a future graph-native component/threat after SG foundation exists.
+
+Goal:
+
+- Add deterministic validation behavior to the simulator and runtime contracts.
+
+Must cover:
+
+- Extend content schemas for a Validation Gate tower kind and malformed enemy traits.
+- Add Validation Gate catalog/runtime definitions.
+- Add Malformed Glitch enemy support.
+- Validation Gate rejects malformed traffic inside range before it consumes processor work.
+- Validation Gate does not damage normal traffic.
+- Malformed traffic that reaches processors without validation wastes or consumes processor capacity according to the TD008 contract.
+- Simulator events identify validation reject and malformed-work outcomes for rendering and recap.
+- Replay/hash tests prove deterministic validation behavior.
+- Focused simulator/content tests cover reject, pass-through, no-normal-traffic damage, and processor-capacity waste.
+
+Do not make Phaser or React own validation truth.
+
+## TD010 - Author Validation Checkpoint Level Content
+
+Superseded by graph-first SG tasks. Validation remains a future graph-native component/threat after SG foundation exists.
+
+Goal:
+
+- Add the second playable level content that teaches boundary validation.
+
+Must include:
+
+- One authored Validation Checkpoint map or a deliberate reuse of the Level 1 map with documented differences.
+- Build pads that make Validation Gate placement matter before expensive processing.
+- Malformed Glitch debut wave.
+- At least one remix wave that combines Malformed Glitch with Request Runner or Burst Swarm.
+- Available towers that reuse Request Processor and introduce Validation Gate without forcing unrelated new systems.
+- Wave previews that describe malformed pressure in game terms before the wave starts.
+- Post-wave laws that tie validation to protecting downstream capacity.
+- Runtime content tests for schema validity, level availability, wave scripts, and recap laws.
+
+Do not add Cache Kiosk, Durable Vault, Observability Beacon, duplicate requests, poison jobs, or campaign progression here.
+
+## TD011 - Render Validation Readability In Phaser
+
+Superseded by graph-first SG tasks. Validation remains a future graph-native component/threat after SG foundation exists.
+
+Goal:
+
+- Make malformed traffic and validation outcomes readable on the battlefield.
+
+Must show:
+
+- Malformed Glitch enemy silhouette or state that is distinguishable from Level 1 enemies.
+- Validation Gate build pad/tower rendering.
+- Validation range preview.
+- Validation reject effect.
+- Malformed traffic reaching a processor must look like wasted capacity, not normal completion.
+- Rejected traffic must not look like generic weapon damage.
+- Asset manifest coverage for the new validation assets used by runtime code.
+- Focused Phaser/view tests for validation effect payloads and asset references.
+
+Do not change validation rules in rendering code.
+
+## TD012 - Add Validation HUD, Recap, Balance, And Smoke
+
+Superseded by graph-first SG tasks. Validation remains a future graph-native component/threat after SG foundation exists.
+
+Goal:
+
+- Make Validation Checkpoint playable and understandable from the React shell.
+
+Must cover:
+
+- A minimal level selection or level-start path that lets the player run Validation Checkpoint locally.
+- Build controls and tooltips for Validation Gate.
+- Wave preview labels for malformed pressure.
+- Recap metrics or wording that distinguishes rejected malformed traffic from normally resolved traffic.
+- Balance pass for a compact Validation Checkpoint slice: first see malformed pressure, then place Validation Gate, then survive a mixed wave.
+- Playtest notes must confirm whether the player can explain why validating before processing preserves capacity.
+- Browser smoke for Level 1 still loading and Validation Checkpoint loading with visible roads, enemies, components, HUD, and no blocking console errors.
 - Typecheck and focused tests.
