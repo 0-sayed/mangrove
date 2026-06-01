@@ -5,7 +5,8 @@ import type {
   MapDef,
   SimSnapshot,
   TowerDef,
-  WaveDef
+  WaveDef,
+  WaveRecap
 } from "@content/schemas";
 import { createEventLog, type EventLog, type SimEvent, pushEvent } from "@sim/event-log";
 import { towerSellRefund } from "@sim/economy";
@@ -27,6 +28,7 @@ type SnapshotEnemy = SimSnapshot["enemies"][number];
 type SnapshotWorkSignal = SimSnapshot["workSignals"][number];
 
 const PATH_END_EPSILON = Number.EPSILON * 16;
+const MISSING_RECAP_LAW_TEXT = "Wave recap unavailable.";
 
 export interface GameOptions {
   readonly towerDefs?: readonly TowerDef[];
@@ -51,6 +53,9 @@ export interface GameState {
   readonly phase: SimPhase;
   readonly activeWaveId?: string;
   readonly activeWaveStartedTick?: number;
+  readonly activeWaveStartedMeters?: SimSnapshot["meters"];
+  readonly activeWaveResolvedCount?: number | undefined;
+  readonly activeWaveLeakCount?: number | undefined;
   readonly towerDefsById: TowerDefById;
   readonly enemyDefsById: EnemyDefById;
   readonly map?: MapDef;
@@ -63,6 +68,7 @@ export interface GameState {
   readonly selection: SimSnapshot["selection"];
   readonly hover: SimSnapshot["hover"];
   readonly completedWaveIds: readonly string[];
+  readonly lastWaveRecap?: WaveRecap | undefined;
   readonly commandHistory: readonly AppliedCommand[];
   readonly eventLog: EventLog;
 }
@@ -196,6 +202,7 @@ function buildTower(
         cooldownRemainingTicks: 0
       }
     ],
+    buildIntent: {},
     eventLog: pushEvent(state.eventLog, {
       tick: state.tick,
       type: "tower.built",
@@ -252,22 +259,23 @@ function startWave(state: GameState, command: Extract<Command, { type: "StartWav
     return state;
   }
 
-  let eventLog = pushEvent(state.eventLog, {
+  const eventLog = pushEvent(state.eventLog, {
     tick: state.tick,
     type: "wave.started",
     waveId: wave.id
   });
 
-  if (state.buildIntent.towerId) {
-    eventLog = pushEvent(eventLog, { tick: state.tick, type: "build-intent.changed" });
-  }
+  const { lastWaveRecap: _lastWaveRecap, ...stateWithoutRecap } = state;
+  void _lastWaveRecap;
 
   return {
-    ...state,
+    ...stateWithoutRecap,
     phase: "wave",
     activeWaveId: wave.id,
     activeWaveStartedTick: state.tick,
-    buildIntent: {},
+    activeWaveStartedMeters: { ...state.meters },
+    activeWaveResolvedCount: 0,
+    activeWaveLeakCount: 0,
     eventLog
   };
 }
@@ -410,10 +418,16 @@ function maybeDefeat(state: GameState): GameState {
   const {
     activeWaveId: _activeWaveId,
     activeWaveStartedTick: _activeWaveStartedTick,
+    activeWaveStartedMeters: _activeWaveStartedMeters,
+    activeWaveResolvedCount: _activeWaveResolvedCount,
+    activeWaveLeakCount: _activeWaveLeakCount,
     ...stateWithoutWave
   } = state;
   void _activeWaveId;
   void _activeWaveStartedTick;
+  void _activeWaveStartedMeters;
+  void _activeWaveResolvedCount;
+  void _activeWaveLeakCount;
 
   return {
     ...stateWithoutWave,
@@ -442,6 +456,7 @@ function moveEnemiesAndApplyLeaks(state: GameState): GameState {
 
   let townHealth = state.meters.townHealth;
   let eventLog = state.eventLog;
+  let activeWaveLeakCount = state.activeWaveLeakCount ?? 0;
   const enemies: SnapshotEnemy[] = [];
 
   for (const enemy of state.enemies) {
@@ -477,6 +492,7 @@ function moveEnemiesAndApplyLeaks(state: GameState): GameState {
         pathId: enemy.pathId,
         leakDamage: enemyDef.leakDamage
       });
+      activeWaveLeakCount += 1;
       continue;
     }
 
@@ -487,6 +503,7 @@ function moveEnemiesAndApplyLeaks(state: GameState): GameState {
     ...state,
     meters: { ...state.meters, townHealth },
     enemies,
+    activeWaveLeakCount,
     eventLog
   };
 }
@@ -855,6 +872,7 @@ function applyTowerEffects(state: GameState): GameState {
   const workSignals = [...state.workSignals];
   let buildBudget = state.meters.buildBudget;
   let eventLog = state.eventLog;
+  let activeWaveResolvedCount = state.activeWaveResolvedCount ?? 0;
   const releasedEnemyIdsThisTick = new Set<string>();
 
   let currentState: GameState = { ...state, towers, enemies };
@@ -989,6 +1007,7 @@ function applyTowerEffects(state: GameState): GameState {
         pathId: target.pathId,
         reward: enemyDef.reward
       });
+      activeWaveResolvedCount += 1;
     } else if (sourceQueueTowerInstanceId) {
       releasedEnemyIdsThisTick.add(target.id);
       enemies = enemies.map((enemy) =>
@@ -1007,6 +1026,7 @@ function applyTowerEffects(state: GameState): GameState {
     towers,
     enemies,
     workSignals,
+    activeWaveResolvedCount,
     eventLog
   };
 }
@@ -1178,6 +1198,32 @@ function hasCompletedAllWaves(
   return state.config.waves.every((wave) => completedWaveIds.includes(wave.id));
 }
 
+function recapForCompletedWave(
+  state: GameState,
+  wave: WaveDef,
+  nextMeters: SimSnapshot["meters"]
+): WaveRecap {
+  const startMeters = state.activeWaveStartedMeters;
+  if (!startMeters) {
+    throw new Error(`Missing wave-start meters for completed wave ${wave.id}.`);
+  }
+  const recapLaw = state.config.recapLaws.find((law) => law.afterWaveId === wave.id);
+  const enemiesResolved = state.activeWaveResolvedCount;
+  const leaks = state.activeWaveLeakCount;
+  if (enemiesResolved === undefined || leaks === undefined) {
+    throw new Error(`Missing wave recap counters for completed wave ${wave.id}.`);
+  }
+
+  return {
+    waveId: wave.id,
+    enemiesResolved,
+    leaks,
+    healthDelta: nextMeters.townHealth - startMeters.townHealth,
+    budgetDelta: nextMeters.buildBudget - startMeters.buildBudget,
+    lawText: recapLaw?.text ?? MISSING_RECAP_LAW_TEXT
+  };
+}
+
 function maybeEndWave(state: GameState): GameState {
   const elapsed = elapsedWaveTick(state);
   const wave = activeWave(state);
@@ -1192,6 +1238,12 @@ function maybeEndWave(state: GameState): GameState {
   }
 
   const completedWaveIds = [...state.completedWaveIds, wave.id];
+  const nextMeters = {
+    ...state.meters,
+    buildBudget: state.meters.buildBudget + wave.budgetReward,
+    pressure: 0
+  };
+
   return {
     config: state.config,
     configId: state.configId,
@@ -1202,11 +1254,7 @@ function maybeEndWave(state: GameState): GameState {
     towerDefsById: state.towerDefsById,
     enemyDefsById: state.enemyDefsById,
     ...(state.map ? { map: state.map } : {}),
-    meters: {
-      ...state.meters,
-      buildBudget: state.meters.buildBudget + wave.budgetReward,
-      pressure: 0
-    },
+    meters: nextMeters,
     towers: state.towers,
     enemies: state.enemies,
     workSignals: state.workSignals,
@@ -1215,6 +1263,7 @@ function maybeEndWave(state: GameState): GameState {
     selection: state.selection,
     hover: state.hover,
     completedWaveIds,
+    lastWaveRecap: recapForCompletedWave(state, wave, nextMeters),
     commandHistory: state.commandHistory,
     eventLog: pushEvent(state.eventLog, {
       tick: state.tick,
@@ -1336,6 +1385,7 @@ export function toSnapshot(state: GameState): SimSnapshot {
           }
         : {})
     },
-    ...(state.activeWaveId ? { activeWaveId: state.activeWaveId } : {})
+    ...(state.activeWaveId ? { activeWaveId: state.activeWaveId } : {}),
+    ...(state.lastWaveRecap ? { recap: { ...state.lastWaveRecap } } : {})
   };
 }

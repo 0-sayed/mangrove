@@ -3,12 +3,12 @@ import { describe, expect, it } from "vitest";
 import { bootstrapLevel } from "@content/bootstrap-level";
 import {
   loadBalancerGateDef,
+  requestProcessorDef,
   requestQueueDef,
   trafficSurgeEnemyDefs,
   trafficSurgeLevel,
   trafficSurgeMap,
-  trafficSurgeTowerDefs,
-  requestProcessorDef
+  trafficSurgeTowerDefs
 } from "@content/traffic-surge-level";
 import {
   validateEnemyDef,
@@ -17,6 +17,25 @@ import {
   validateTowerDef
 } from "@content/schemas";
 import { towerCatalogFor } from "@content/software-components";
+import { createGame, step, toSnapshot, type GameState } from "@sim/game";
+
+function createTrafficSurgeState(): GameState {
+  return createGame(trafficSurgeLevel, 12345, {
+    towerDefs: trafficSurgeTowerDefs,
+    enemyDefs: trafficSurgeEnemyDefs,
+    map: trafficSurgeMap
+  });
+}
+
+function advanceUntil(state: GameState, phase: GameState["phase"]): GameState {
+  let current = state;
+
+  for (let tick = 0; tick < 1400 && current.phase !== phase; tick += 1) {
+    current = step(current);
+  }
+
+  return current;
+}
 
 describe("Traffic Surge At The Gate content", () => {
   it("is the active bootstrap level and passes runtime validators", () => {
@@ -126,6 +145,46 @@ describe("Traffic Surge At The Gate content", () => {
 
     expect(requestRunner).toBeDefined();
     expect(requestProcessorDef.combat.work).toBeGreaterThanOrEqual(requestRunner?.maxHealth ?? 0);
+  });
+
+  it("supports the intended first-playable build path across all three waves", () => {
+    let game = createTrafficSurgeState();
+
+    game = step(game, [
+      { type: "BuildTower", towerId: "request-processor", padId: "pad-processor-a" },
+      { type: "StartWave", waveId: "wave-normal-flow" }
+    ]);
+    game = advanceUntil(game, "recap");
+    expect(game.phase).toBe("recap");
+    expect(game.meters.townHealth).toBeGreaterThanOrEqual(18);
+    expect(toSnapshot(game).recap).toMatchObject({
+      waveId: "wave-normal-flow",
+      leaks: 0
+    });
+
+    game = step(game, [
+      { type: "BuildTower", towerId: "request-queue", padId: "pad-queue-a" },
+      { type: "StartWave", waveId: "wave-burst-surge" }
+    ]);
+    game = advanceUntil(game, "recap");
+    expect(game.phase).toBe("recap");
+    expect(game.meters.townHealth).toBeGreaterThanOrEqual(10);
+    expect(toSnapshot(game).recap).toMatchObject({
+      waveId: "wave-burst-surge",
+      lawText: "Queues absorb bursts only when connected processors can consume the buffered work."
+    });
+
+    game = step(game, [
+      { type: "BuildTower", towerId: "load-balancer-gate", padId: "pad-load-balancer-a" },
+      { type: "StartWave", waveId: "wave-hot-shard" }
+    ]);
+    game = advanceUntil(game, "complete");
+    expect(game.phase).toBe("complete");
+    expect(game.meters.townHealth).toBeGreaterThanOrEqual(1);
+    expect(toSnapshot(game).recap).toMatchObject({
+      waveId: "wave-hot-shard",
+      lawText: "Load balancing helps only when the destination has enough healthy capacity."
+    });
   });
 
   it("places flexible pads for first-level tower-defense decisions", () => {

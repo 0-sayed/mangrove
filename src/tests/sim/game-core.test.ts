@@ -26,6 +26,14 @@ function createFixtureGame(config: LevelConfig = tdContractFixtureLevel) {
   });
 }
 
+function createTrafficSurgeGame() {
+  return createGame(trafficSurgeLevel, 12345, {
+    towerDefs: trafficSurgeTowerDefs,
+    enemyDefs: trafficSurgeEnemyDefs,
+    map: trafficSurgeMap
+  });
+}
+
 function advance(state: GameState, ticks: number): GameState {
   let current = state;
 
@@ -33,6 +41,14 @@ function advance(state: GameState, ticks: number): GameState {
     current = step(current);
   }
 
+  return current;
+}
+
+function advanceUntilPhase(state: GameState, phase: GameState["phase"]): GameState {
+  let current = state;
+  for (let tick = 0; tick < 1200 && current.phase !== phase; tick += 1) {
+    current = step(current);
+  }
   return current;
 }
 
@@ -234,6 +250,15 @@ describe("TD simulator core", () => {
     });
   });
 
+  it("clears build intent after a successful tower build", () => {
+    const next = step(createFixtureGame(), [
+      { type: "SetBuildIntent", towerId: "request-processor" },
+      { type: "BuildTower", towerId: "request-processor", padId: "pad-processor-a" }
+    ]);
+
+    expect(next.buildIntent).toEqual({});
+  });
+
   it("sells selected setup components for a rounded-down 75 percent refund", () => {
     const built = step(createFixtureGame(), [
       { type: "BuildTower", towerId: "request-processor", padId: "pad-processor-a" },
@@ -337,6 +362,83 @@ describe("TD simulator core", () => {
       towerId: "request-processor",
       padId: "pad-processor-a"
     });
+  });
+
+  it("emits post-wave recap metrics for the completed wave", () => {
+    const initial = createTrafficSurgeGame();
+    const built = step(initial, [
+      { type: "BuildTower", towerId: "request-processor", padId: "pad-processor-a" }
+    ]);
+    const started = step(built, [{ type: "StartWave", waveId: "wave-normal-flow" }]);
+    const recap = advance(started, 140);
+    const snapshot = toSnapshot(recap);
+
+    expect(snapshot.phase).toBe("recap");
+    expect(snapshot.recap).toEqual({
+      waveId: "wave-normal-flow",
+      enemiesResolved: 6,
+      leaks: 0,
+      healthDelta: 0,
+      budgetDelta: 27,
+      lawText: "Throughput is capacity placed close to demand, not a label on a diagram."
+    });
+  });
+
+  it("keeps schema-valid waves playable when a completed wave has no recap law", () => {
+    const config = {
+      ...createTwoWaveConfig(),
+      recapLaws: []
+    };
+    const started = step(createFixtureGame(config), [
+      { type: "StartWave", waveId: "wave-normal-flow" }
+    ]);
+    const recap = advance(started, 52);
+
+    expect(recap.phase).toBe("recap");
+    expect(toSnapshot(recap).recap).toEqual(
+      expect.objectContaining({
+        waveId: "wave-normal-flow",
+        lawText: "Wave recap unavailable."
+      })
+    );
+  });
+
+  it("keeps post-wave recap counts after the bounded event log evicts wave events", () => {
+    const started = step(createTrafficSurgeGame(), [
+      { type: "BuildTower", towerId: "request-processor", padId: "pad-processor-a" },
+      { type: "StartWave", waveId: "wave-normal-flow" }
+    ]);
+    const noisyNearEndState = {
+      ...started,
+      tick: 1000,
+      enemies: [],
+      meters: { townHealth: 18, buildBudget: 42, pressure: 0 },
+      eventLog: {
+        limit: 200,
+        events: Array.from({ length: 200 }, (_, index) => ({
+          tick: index,
+          type: "selection.changed",
+          entityId: `pad-noise-${String(index)}`
+        }))
+      },
+      activeWaveResolvedCount: 6,
+      activeWaveLeakCount: 2
+    } as GameState & {
+      readonly activeWaveResolvedCount: number;
+      readonly activeWaveLeakCount: number;
+    };
+
+    const recap = step(noisyNearEndState);
+
+    expect(toSnapshot(recap).recap).toEqual(
+      expect.objectContaining({
+        waveId: "wave-normal-flow",
+        enemiesResolved: 6,
+        leaks: 2,
+        healthDelta: -2,
+        budgetDelta: 27
+      })
+    );
   });
 
   it("allows building towers during active waves", () => {
@@ -1193,6 +1295,10 @@ describe("TD simulator core", () => {
 
     expect(defeated.phase).toBe("defeat");
     expect(defeated.activeWaveId).toBeUndefined();
+    expect(defeated.activeWaveStartedTick).toBeUndefined();
+    expect(defeated.activeWaveStartedMeters).toBeUndefined();
+    expect(defeated.activeWaveResolvedCount).toBeUndefined();
+    expect(defeated.activeWaveLeakCount).toBeUndefined();
     expect(defeated.meters.townHealth).toBe(0);
     expect(defeated.meters.pressure).toBe(0);
     expect(toSnapshot(defeated).phase).toBe("defeat");
@@ -1236,6 +1342,33 @@ describe("TD simulator core", () => {
     expect(completed.meters.pressure).toBe(0);
   });
 
+  it("keeps the final completed wave recap visible on the complete snapshot", () => {
+    let game = createTrafficSurgeGame();
+    game = step(game, [
+      { type: "BuildTower", towerId: "request-processor", padId: "pad-processor-a" },
+      { type: "StartWave", waveId: "wave-normal-flow" }
+    ]);
+    game = advanceUntilPhase(game, "recap");
+    game = step(game, [
+      { type: "BuildTower", towerId: "request-queue", padId: "pad-queue-a" },
+      { type: "StartWave", waveId: "wave-burst-surge" }
+    ]);
+    game = advanceUntilPhase(game, "recap");
+    game = step(game, [
+      { type: "BuildTower", towerId: "load-balancer-gate", padId: "pad-load-balancer-a" },
+      { type: "StartWave", waveId: "wave-hot-shard" }
+    ]);
+    game = advanceUntilPhase(game, "complete");
+
+    const snapshot = toSnapshot(game);
+
+    expect(snapshot.phase).toBe("complete");
+    expect(snapshot.recap?.waveId).toBe("wave-hot-shard");
+    expect(snapshot.recap?.lawText).toBe(
+      "Load balancing helps only when the destination has enough healthy capacity."
+    );
+  });
+
   it("exposes range previews for the current build intent", () => {
     const state = step(createFixtureGame(), [
       { type: "SetBuildIntent", towerId: "request-processor" }
@@ -1269,14 +1402,16 @@ describe("TD simulator core", () => {
     ]);
   });
 
-  it("clears build-intent range previews when a wave starts", () => {
+  it("keeps build-intent range previews when a wave starts", () => {
     const selected = step(createFixtureGame(), [
       { type: "SetBuildIntent", towerId: "request-processor" }
     ]);
     const started = step(selected, [{ type: "StartWave", waveId: "wave-normal-flow" }]);
 
-    expect(started.buildIntent).toEqual({});
-    expect(toSnapshot(started).previews.ranges).toEqual([]);
+    expect(started.buildIntent).toEqual({ towerId: "request-processor" });
+    expect(toSnapshot(started).previews.ranges).toEqual([
+      { towerId: "request-processor", padId: "pad-processor-a", radius: requestProcessorDef.range }
+    ]);
   });
 
   it("keeps waves active until final scheduled enemies have leaked", () => {

@@ -8,6 +8,7 @@ import {
 import type { LevelConfig, MapDef, SimSnapshot, TowerDef } from "@content/schemas";
 import {
   buildPadCommandForWorldPoint,
+  buildIntentDismissalCommandForWorldPoint,
   buildPadSelectionCommandForWorldPoint,
   startNextWaveCommand
 } from "@game/battlefield-input";
@@ -293,6 +294,20 @@ describe("battlefield input commands", () => {
         snapshotWith({ buildIntent: { towerId: "request-processor" } }),
         { x: point.x + 44, y: point.y }
       )
+    ).toBe(undefined);
+  });
+
+  it("maps clicks away from build pads to build intent dismissal", () => {
+    expect(
+      buildIntentDismissalCommandForWorldPoint(
+        tdContractFixtureMap,
+        snapshotWith({ buildIntent: { towerId: "load-balancer-gate" } }),
+        { x: 96, y: 96 }
+      )
+    ).toEqual({ type: "ClearBuildIntent" });
+
+    expect(
+      buildIntentDismissalCommandForWorldPoint(tdContractFixtureMap, baseSnapshot, { x: 96, y: 96 })
     ).toBe(undefined);
   });
 });

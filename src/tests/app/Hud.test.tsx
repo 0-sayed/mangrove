@@ -105,6 +105,46 @@ describe("Hud", () => {
     expect(html).toContain("Basic traffic follows the main road.");
   });
 
+  it("renders a concise post-wave recap with metrics and software law", () => {
+    const started = applyRunCommand(createInitialRun(12345), {
+      type: "StartWave",
+      waveId: "wave-normal-flow"
+    });
+    const recap = advanceUntil(started, "recap");
+    const html = renderToString(
+      <Hud
+        snapshot={{
+          ...toRunSnapshot(recap),
+          recap: {
+            waveId: "wave-normal-flow",
+            enemiesResolved: 4,
+            leaks: 2,
+            healthDelta: -2,
+            budgetDelta: 21,
+            lawText: "Throughput is capacity placed close to demand, not a label on a diagram."
+          }
+        }}
+        controls={getRunControls(recap.game)}
+        runSpeed={1}
+        onCommand={() => undefined}
+        onRestartLevel={() => undefined}
+        onRunSpeedChange={() => undefined}
+      />
+    );
+
+    expect(html).toContain('aria-label="Wave recap"');
+    expect(html).toContain("Wave Recap");
+    expect(html).toContain("Resolved");
+    expect(html).toContain(">4<");
+    expect(html).toContain("Leaks");
+    expect(html).toContain(">2<");
+    expect(html).toContain("Health");
+    expect(html).toContain("-2");
+    expect(html).toContain("Budget");
+    expect(html).toContain("+21");
+    expect(html).toContain("Throughput is capacity placed close to demand");
+  });
+
   it("renders catalog-driven build cards with tower info", () => {
     const run = createInitialRun(12345);
     const html = renderToString(
