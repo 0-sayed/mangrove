@@ -72,10 +72,23 @@ export const systemGraphContractComponents: readonly ComponentDef[] = [
         direction: "output",
         side: "right",
         label: "Request Out"
+      },
+      {
+        id: "telemetry.out",
+        type: "telemetry.out",
+        direction: "output",
+        side: "bottom",
+        label: "Telemetry"
       }
     ],
     allowedUpstream: ["incident-portal"],
-    allowedDownstream: ["request-processor"],
+    allowedDownstream: [
+      "validation-gate",
+      "load-balancer-gate",
+      "request-queue",
+      "request-processor",
+      "cache-kiosk"
+    ],
     dependencies: [
       {
         id: "entry-route",
@@ -109,7 +122,21 @@ export const systemGraphContractComponents: readonly ComponentDef[] = [
         side: "right",
         label: "Request Out"
       },
-      { id: "ack.out", type: "ack.out", direction: "output", side: "bottom", label: "Ack" }
+      { id: "ack.out", type: "ack.out", direction: "output", side: "bottom", label: "Ack" },
+      {
+        id: "write.out",
+        type: "write.out",
+        direction: "output",
+        side: "bottom",
+        label: "State Write"
+      },
+      {
+        id: "telemetry.out",
+        type: "telemetry.out",
+        direction: "output",
+        side: "top",
+        label: "Telemetry"
+      }
     ],
     allowedUpstream: [
       "api-gateway",
@@ -256,6 +283,13 @@ export const systemGraphContractComponents: readonly ComponentDef[] = [
         direction: "output",
         side: "bottom",
         label: "Rejected"
+      },
+      {
+        id: "telemetry.out",
+        type: "telemetry.out",
+        direction: "output",
+        side: "top",
+        label: "Telemetry"
       }
     ],
     allowedUpstream: ["api-gateway", "load-balancer-gate"],
@@ -355,11 +389,11 @@ export const systemGraphContractComponents: readonly ComponentDef[] = [
       { id: "read.in", type: "read.in", direction: "input", side: "left", label: "Read In" },
       { id: "write.in", type: "write.in", direction: "input", side: "bottom", label: "Write In" },
       {
-        id: "request.out",
-        type: "request.out",
+        id: "ack.out",
+        type: "ack.out",
         direction: "output",
         side: "right",
-        label: "Request Out"
+        label: "Ack"
       }
     ],
     allowedUpstream: ["cache-kiosk", "request-processor"],
@@ -599,7 +633,7 @@ export const systemGraphContractWarnings: readonly GraphWarning[] = [
     severity: "risky",
     code: "weak-branch",
     message: "One branch has weaker downstream capacity.",
-    target: { kind: "node", id: "load-balancer-gate-1" },
+    target: { kind: "node", id: "api-gateway-1" },
     blocksWaveStart: false
   },
   {
@@ -615,7 +649,7 @@ export const systemGraphContractWarnings: readonly GraphWarning[] = [
     severity: "invalid",
     code: "unsupported-fanout",
     message: "Only router components may split request-flow outputs.",
-    target: { kind: "node", id: "request-processor-1" },
+    target: { kind: "node", id: "api-gateway-1" },
     blocksWaveStart: true
   },
   {
@@ -705,7 +739,7 @@ export const systemGraphContractValidationCases: readonly GraphValidationCase[] 
     graph: {
       ...systemGraphContractGraph,
       id: "graph-incompatible-port-edge",
-      edges: [incompatiblePortEdge]
+      edges: [...systemGraphContractGraph.edges, incompatiblePortEdge]
     }
   },
   {

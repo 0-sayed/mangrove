@@ -52,6 +52,10 @@ function expectGraphReferencesToResolve(graph: typeof systemGraphContractGraph) 
   }
 }
 
+function componentById(componentId: string) {
+  return systemGraphContractComponents.find((component) => component.id === componentId);
+}
+
 describe("system graph contract fixture", () => {
   it("is valid schema-backed graph contract content", () => {
     expect(validateGraphDef(systemGraphContractGraph).ok).toBe(true);
@@ -120,6 +124,35 @@ describe("system graph contract fixture", () => {
     ]);
   });
 
+  it("keeps component downstream contracts connectable by authored ports", () => {
+    expect(componentById("api-gateway")?.allowedDownstream).toEqual([
+      "validation-gate",
+      "load-balancer-gate",
+      "request-queue",
+      "request-processor",
+      "cache-kiosk"
+    ]);
+
+    const requestProcessorPorts = componentById("request-processor")?.ports ?? [];
+    const durableVaultPorts = componentById("durable-vault")?.ports ?? [];
+
+    expect(requestProcessorPorts).toContainEqual(
+      expect.objectContaining({ type: "write.out", direction: "output" })
+    );
+    expect(durableVaultPorts).toContainEqual(
+      expect.objectContaining({ type: "write.in", direction: "input" })
+    );
+    expect(durableVaultPorts).toContainEqual(
+      expect.objectContaining({ type: "ack.out", direction: "output" })
+    );
+
+    for (const upstreamType of componentById("observability-beacon")?.allowedUpstream ?? []) {
+      expect(componentById(upstreamType)?.ports).toContainEqual(
+        expect.objectContaining({ type: "telemetry.out", direction: "output" })
+      );
+    }
+  });
+
   it("covers SG001 validation case requirements without implementing validators", () => {
     const warningIds = new Set(systemGraphContractWarnings.map((warning) => warning.id));
 
@@ -143,6 +176,57 @@ describe("system graph contract fixture", () => {
 
   it("keeps graph references aligned across nodes, ports, edges, waves, and objectives", () => {
     expectGraphReferencesToResolve(systemGraphContractGraph);
+  });
+
+  it("keeps warning targets aligned with the graph that demonstrates each warning", () => {
+    for (const warning of systemGraphContractWarnings) {
+      const target = warning.target;
+
+      if (!target || (target.kind !== "node" && target.kind !== "edge")) {
+        continue;
+      }
+
+      const graphs = [
+        systemGraphContractGraph,
+        ...systemGraphContractValidationCases
+          .filter((testCase) => testCase.expectedWarningId === warning.id)
+          .map((testCase) => testCase.graph)
+      ];
+
+      expect(
+        graphs.some((graph) => {
+          const targets =
+            target.kind === "node"
+              ? graph.nodes.map((node) => node.id)
+              : graph.edges.map((edge) => edge.id);
+
+          return targets.includes(target.id);
+        })
+      ).toBe(true);
+    }
+  });
+
+  it("points fanout warnings at the node that owns the extra outgoing edge", () => {
+    const warning = systemGraphContractWarnings.find(
+      (candidate) => candidate.id === "warning-unsupported-fanout"
+    );
+    const testCase = systemGraphContractValidationCases.find(
+      (candidate) => candidate.id === "unsupported-fanout"
+    );
+    const fanoutEdge = testCase?.graph.edges.find((edge) => edge.id === "edge-fanout-example");
+
+    expect(warning?.target).toEqual({ kind: "node", id: fanoutEdge?.fromNodeId });
+  });
+
+  it("keeps incompatible-edge validation focused on port compatibility", () => {
+    const testCase = systemGraphContractValidationCases.find(
+      (candidate) => candidate.id === "incompatible-port-edge"
+    );
+
+    expect(testCase?.graph.edges.map((edge) => edge.id)).toEqual([
+      ...systemGraphContractGraph.edges.map((edge) => edge.id),
+      "edge-invalid-example"
+    ]);
   });
 
   it("documents compatible and incompatible port examples", () => {

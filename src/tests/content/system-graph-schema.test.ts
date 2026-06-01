@@ -268,6 +268,18 @@ describe("system graph schemas", () => {
     expect(
       validateGraphDef({
         ...validGraph,
+        nodes: [
+          {
+            ...validGraph.nodes[0],
+            position: { x: 1.5, y: 4 }
+          },
+          ...validGraph.nodes.slice(1)
+        ]
+      }).ok
+    ).toBe(false);
+    expect(
+      validateGraphDef({
+        ...validGraph,
         edges: [{ ...validGraph.edges[0], edgeType: "spaghetti" }]
       }).ok
     ).toBe(false);

@@ -9,6 +9,10 @@ const GridPointSchema = Type.Object(
   { x: Type.Number(), y: Type.Number() },
   { additionalProperties: false }
 );
+const GridCellPointSchema = Type.Object(
+  { x: Type.Integer(), y: Type.Integer() },
+  { additionalProperties: false }
+);
 
 const TowerKindSchema = Type.Union([
   Type.Literal("processor"),
@@ -159,7 +163,7 @@ const GraphNodeDefSchema = Type.Object(
   {
     id: IdSchema,
     componentType: ComponentTypeSchema,
-    position: GridPointSchema,
+    position: GridCellPointSchema,
     size: GridSizeSchema
   },
   { additionalProperties: false }
@@ -827,12 +831,8 @@ const SimEventSchema = Type.Union([
 export type PathDef = Static<typeof PathDefSchema>;
 export type BuildPadDef = Static<typeof BuildPadDefSchema>;
 export type MapDef = Static<typeof MapDefSchema>;
-export type ComponentType = Static<typeof ComponentTypeSchema>;
 export type ComponentDef = Static<typeof ComponentDefSchema>;
-export type GraphNodeDef = Static<typeof GraphNodeDefSchema>;
-export type PortDef = Static<typeof PortDefSchema>;
 export type GraphEdgeDef = Static<typeof GraphEdgeDefSchema>;
-export type ObjectiveDef = Static<typeof ObjectiveDefSchema>;
 export type GraphDef = Static<typeof GraphDefSchema>;
 export type ThreatTraitDef = Static<typeof ThreatTraitDefSchema>;
 export type GraphRequestDef = Static<typeof GraphRequestDefSchema>;
