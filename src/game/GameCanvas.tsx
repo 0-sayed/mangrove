@@ -20,7 +20,14 @@ export interface GameCanvasProps {
   readonly onCommand: (command: Command) => void;
 }
 
-export function GameCanvas({ level, map, towerDefs, snapshot, recentEvents, onCommand }: GameCanvasProps) {
+export function GameCanvas({
+  level,
+  map,
+  towerDefs,
+  snapshot,
+  recentEvents,
+  onCommand
+}: GameCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const sceneRef = useRef<BattlefieldScene | null>(null);
   const latestSnapshotRef = useRef(snapshot);

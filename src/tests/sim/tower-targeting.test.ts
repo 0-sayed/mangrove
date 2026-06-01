@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { trafficSurgeEnemyDefs, trafficSurgeMap, trafficSurgeTowerDefs } from "@content/traffic-surge-level";
+import {
+  trafficSurgeEnemyDefs,
+  trafficSurgeMap,
+  trafficSurgeTowerDefs
+} from "@content/traffic-surge-level";
 import type { EnemyDef, SimSnapshot, TowerDef } from "@content/schemas";
 import {
   coveredPathIdsForTower,
@@ -105,7 +109,11 @@ describe("tower targeting helpers", () => {
         enemies: []
       })
     ).toEqual([
-      { sourceId: loadBalancer.id, targetIds: ["road-main", "road-relief"], kind: "route-influence" },
+      {
+        sourceId: loadBalancer.id,
+        targetIds: ["road-main", "road-relief"],
+        kind: "route-influence"
+      },
       { sourceId: "road-main", targetIds: ["road-main"], kind: "weak-coverage" },
       { sourceId: "road-relief", targetIds: ["road-relief"], kind: "weak-coverage" }
     ]);
@@ -132,13 +140,19 @@ describe("tower targeting helpers", () => {
       })
     ).toEqual([
       { sourceId: requestQueue.id, targetIds: [processorTower.id], kind: "buffer-window" },
-      { sourceId: loadBalancer.id, targetIds: ["road-main", "road-relief"], kind: "route-influence" },
+      {
+        sourceId: loadBalancer.id,
+        targetIds: ["road-main", "road-relief"],
+        kind: "route-influence"
+      },
       { sourceId: "road-relief", targetIds: ["road-relief"], kind: "weak-coverage" }
     ]);
   });
 
   it("does not derive route influence when load balancer covers only one sibling route", () => {
-    const loadBalancerDef = trafficSurgeTowerDefs.find((towerDef) => towerDef.id === "load-balancer-gate");
+    const loadBalancerDef = trafficSurgeTowerDefs.find(
+      (towerDef) => towerDef.id === "load-balancer-gate"
+    );
 
     if (!loadBalancerDef) {
       throw new Error("Expected traffic surge tower defs to include load-balancer-gate.");
@@ -150,7 +164,9 @@ describe("tower targeting helpers", () => {
       "load-balancer-gate": narrowLoadBalancerDef
     };
 
-    expect(coveredPathIdsForTower(trafficSurgeMap, loadBalancer, narrowLoadBalancerDef)).toEqual(["road-main"]);
+    expect(coveredPathIdsForTower(trafficSurgeMap, loadBalancer, narrowLoadBalancerDef)).toEqual([
+      "road-main"
+    ]);
 
     const previews = deriveConnectionPreviews({
       map: trafficSurgeMap,

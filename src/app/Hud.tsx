@@ -6,11 +6,13 @@ import { atlasCssFrame } from "@game/gameplay-assets";
 import { commandForBuildCardClick, type BuildPadMenuState } from "./build-menu";
 import { createStartNextWaveCommand, type RunControls } from "./run-controller";
 import { RUN_SPEED_OPTIONS, type RunSpeed } from "./useGameRun";
+import type { HudWavePreview } from "./wave-preview";
 
 interface HudProps {
   readonly snapshot: SimSnapshot;
   readonly controls: RunControls;
   readonly runSpeed: RunSpeed;
+  readonly wavePreview?: HudWavePreview | undefined;
   readonly buildMenu?: BuildPadMenuState | undefined;
   readonly onCommand: (command: Command) => void;
   readonly onRestartLevel: () => void;
@@ -78,10 +80,10 @@ function formatRole(role: string): string {
   return role.slice(0, 1).toUpperCase() + role.slice(1);
 }
 
-function primaryComponentStat(option: {
-  readonly role: string;
-  readonly work: number;
-}): { readonly label: string; readonly value: string } {
+function primaryComponentStat(option: { readonly role: string; readonly work: number }): {
+  readonly label: string;
+  readonly value: string;
+} {
   if (option.role === "processing") {
     return { label: "Work", value: String(option.work) };
   }
@@ -93,10 +95,10 @@ function primaryComponentStat(option: {
   return { label: "Routing", value: "Health" };
 }
 
-function timingComponentStat(option: {
-  readonly role: string;
-  readonly cooldownTicks: number;
-}): { readonly label: string; readonly value: string } {
+function timingComponentStat(option: { readonly role: string; readonly cooldownTicks: number }): {
+  readonly label: string;
+  readonly value: string;
+} {
   if (option.role === "control") {
     return { label: "Release", value: "Processor pull" };
   }
@@ -112,6 +114,7 @@ export function Hud({
   snapshot,
   controls,
   runSpeed,
+  wavePreview,
   buildMenu,
   onCommand,
   onRestartLevel,
@@ -119,15 +122,20 @@ export function Hud({
 }: HudProps) {
   const sellOption = buildMenu?.sellOption;
   const startWaveButtonLabel = controls.canStartNextWave
-    ? `Start ${controls.nextWaveLabel}`
+    ? `Begin ${controls.nextWaveLabel}`
     : controls.isAutoAdvancing
       ? `${controls.activeWaveLabel} Running`
-      : "No Wave Available";
+      : snapshot.phase === "defeat"
+        ? "Core Failed"
+        : "All Waves Complete";
 
   return (
     <section className="hud" aria-label="Battlefield HUD">
       <div className="hud__status" aria-label="Run status">
-        <span aria-label="Current objective" data-tooltip="Keep traffic from leaking into the core.">
+        <span
+          aria-label="Current objective"
+          data-tooltip="Keep traffic from leaking into the core."
+        >
           Protect Service Core
         </span>
         <span aria-label="Run phase" data-tooltip="Current run step.">
@@ -162,6 +170,26 @@ export function Hud({
         />
       </div>
 
+      {wavePreview ? (
+        <aside className="wave-preview" aria-label="Next wave preview">
+          <div>
+            <span>Next Wave</span>
+            <strong>{wavePreview.label}</strong>
+          </div>
+          <dl>
+            <div>
+              <dt>Pressure</dt>
+              <dd>{wavePreview.pressureLabel}</dd>
+            </div>
+            <div>
+              <dt>Traffic</dt>
+              <dd>{wavePreview.enemiesLabel}</dd>
+            </div>
+          </dl>
+          <p>{wavePreview.hint}</p>
+        </aside>
+      ) : null}
+
       <div className="hud__controls" aria-label="Run controls">
         <div className="speed-control" role="group" aria-label="Game speed">
           {RUN_SPEED_OPTIONS.map((speed) => (
@@ -195,11 +223,7 @@ export function Hud({
           className="tooltip-anchor"
           data-tooltip="Restart this level from the first build phase."
         >
-          <button
-            type="button"
-            aria-label="Restart level"
-            onClick={onRestartLevel}
-          >
+          <button type="button" aria-label="Restart level" onClick={onRestartLevel}>
             Restart Level
           </button>
         </span>
@@ -216,8 +240,13 @@ export function Hud({
                 key={option.towerId}
                 type="button"
                 className={`build-card${option.isSelected ? " build-card--selected" : ""}`}
-                aria-label={`Choose ${option.displayName} (${String(option.cost)})`}
+                aria-label={
+                  buildMenu.padId
+                    ? `Build ${option.displayName} for ${String(option.cost)} budget`
+                    : `Choose ${option.displayName} for ${String(option.cost)} budget`
+                }
                 aria-pressed={option.isSelected}
+                data-tooltip={`${option.gameJob} ${option.softwareShadow}.`}
                 disabled={!option.canBuild}
                 onClick={() => {
                   onCommand(commandForBuildCardClick(buildMenu, option));
@@ -236,7 +265,12 @@ export function Hud({
                 <h2>{buildMenu.activeInfo.displayName}</h2>
                 <span>{formatRole(buildMenu.activeInfo.role)}</span>
               </div>
-              <p>{buildMenu.activeInfo.summary}</p>
+              <p>
+                <strong>Game job:</strong> {buildMenu.activeInfo.gameJob}
+              </p>
+              <p>
+                <strong>Software shadow:</strong> {buildMenu.activeInfo.softwareShadow}
+              </p>
               <p>{buildMenu.activeInfo.effect}</p>
               <dl>
                 <div>
@@ -252,6 +286,13 @@ export function Hud({
                   <dd>{timingComponentStat(buildMenu.activeInfo).value}</dd>
                 </div>
               </dl>
+              {buildMenu.activeInfo.connectionExplanations.length > 0 ? (
+                <ul className="component-info__connections" aria-label="Connected coverage">
+                  {buildMenu.activeInfo.connectionExplanations.map((explanation) => (
+                    <li key={explanation}>{explanation}</li>
+                  ))}
+                </ul>
+              ) : null}
               {sellOption ? (
                 <button
                   type="button"

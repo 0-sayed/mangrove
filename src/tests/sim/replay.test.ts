@@ -25,12 +25,27 @@ describe("TD sim replay", () => {
   it("replays the same command log to the same terminal hash", () => {
     const commandLog: readonly ReplayCommand[] = [
       { tick: 0, command: { type: "SetBuildIntent", towerId: "request-processor" } },
-      { tick: 1, command: { type: "BuildTower", towerId: "request-processor", padId: "pad-processor-a" } },
+      {
+        tick: 1,
+        command: { type: "BuildTower", towerId: "request-processor", padId: "pad-processor-a" }
+      },
       { tick: 2, command: { type: "StartWave", waveId: "wave-normal-flow" } }
     ];
 
-    const first = runReplay({ config: tdContractFixtureLevel, seed: 123, ticks: 57, commandLog, ...replayOptions });
-    const second = runReplay({ config: tdContractFixtureLevel, seed: 123, ticks: 57, commandLog, ...replayOptions });
+    const first = runReplay({
+      config: tdContractFixtureLevel,
+      seed: 123,
+      ticks: 57,
+      commandLog,
+      ...replayOptions
+    });
+    const second = runReplay({
+      config: tdContractFixtureLevel,
+      seed: 123,
+      ticks: 57,
+      commandLog,
+      ...replayOptions
+    });
 
     expect(first.hash).toBe(second.hash);
     expect(first.state).toEqual(second.state);
@@ -112,13 +127,22 @@ describe("TD sim replay", () => {
     );
 
     expect(() =>
-      runReplay({ config: tdContractFixtureLevel, seed: 123, ticks: 3, commandLog, ...replayOptions })
+      runReplay({
+        config: tdContractFixtureLevel,
+        seed: 123,
+        ticks: 3,
+        commandLog,
+        ...replayOptions
+      })
     ).not.toThrow();
   });
 
   it("replays with tower definitions, enemy definitions, and map deterministically", () => {
     const commandLog: readonly ReplayCommand[] = [
-      { tick: 0, command: { type: "BuildTower", towerId: "request-processor", padId: "pad-processor-a" } },
+      {
+        tick: 0,
+        command: { type: "BuildTower", towerId: "request-processor", padId: "pad-processor-a" }
+      },
       { tick: 1, command: { type: "StartWave", waveId: "wave-normal-flow" } }
     ];
 
@@ -169,9 +193,15 @@ describe("TD sim replay", () => {
       waves: [hotShardWave]
     };
     const commandLog: readonly ReplayCommand[] = [
-      { tick: 0, command: { type: "BuildTower", towerId: "request-processor", padId: "pad-processor-relief" } },
+      {
+        tick: 0,
+        command: { type: "BuildTower", towerId: "request-processor", padId: "pad-processor-relief" }
+      },
       { tick: 1, command: { type: "BuildTower", towerId: "request-queue", padId: "pad-queue-a" } },
-      { tick: 2, command: { type: "BuildTower", towerId: "load-balancer-gate", padId: "pad-load-balancer-a" } },
+      {
+        tick: 2,
+        command: { type: "BuildTower", towerId: "load-balancer-gate", padId: "pad-load-balancer-a" }
+      },
       { tick: 3, command: { type: "StartWave", waveId: "wave-hot-shard" } }
     ];
 
@@ -197,7 +227,13 @@ describe("TD sim replay", () => {
 
   it("rejects negative replay duration", () => {
     expect(() =>
-      runReplay({ config: tdContractFixtureLevel, seed: 123, ticks: -1, commandLog: [], ...replayOptions })
+      runReplay({
+        config: tdContractFixtureLevel,
+        seed: 123,
+        ticks: -1,
+        commandLog: [],
+        ...replayOptions
+      })
     ).toThrow("non-negative integer");
   });
 });

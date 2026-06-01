@@ -63,7 +63,10 @@ describe("path geometry helpers", () => {
 
   it("returns path ids covered by a pad radius in map order", () => {
     expect(pathIdsCoveredByPad(forkMap, { x: 5, y: 4 }, 1.25)).toEqual(["road-main"]);
-    expect(pathIdsCoveredByPad(forkMap, { x: 5, y: 6 }, 1.25)).toEqual(["road-main", "road-relief"]);
+    expect(pathIdsCoveredByPad(forkMap, { x: 5, y: 6 }, 1.25)).toEqual([
+      "road-main",
+      "road-relief"
+    ]);
   });
 
   it("returns paths sharing portal and core ids in map order", () => {

@@ -22,11 +22,7 @@ export function GameOverScreen({ snapshot, controls, onRestartLevel }: GameOverS
         <p id="game-over-description">
           {`Service Core Health reached ${String(snapshot.meters.townHealth)}. ${controls.activeWaveLabel}.`}
         </p>
-        <button
-          type="button"
-          aria-label="Restart level after game over"
-          onClick={onRestartLevel}
-        >
+        <button type="button" aria-label="Restart level after game over" onClick={onRestartLevel}>
           Restart Level
         </button>
       </div>

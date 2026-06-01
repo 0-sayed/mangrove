@@ -22,7 +22,8 @@ function distanceFromPointToSegment(point: Point, start: Point, end: Point): num
     return distanceBetween(point, start);
   }
 
-  const progress = ((point.x - start.x) * deltaX + (point.y - start.y) * deltaY) / segmentLengthSquared;
+  const progress =
+    ((point.x - start.x) * deltaX + (point.y - start.y) * deltaY) / segmentLengthSquared;
   const clampedProgress = clampProgress(progress);
   const closestPoint = {
     x: start.x + deltaX * clampedProgress,
@@ -145,6 +146,8 @@ export function sharedPortalCorePathIds(map: MapDef, pathId: string): string[] {
   }
 
   return map.paths
-    .filter((path) => path.portalId === referencePath.portalId && path.coreId === referencePath.coreId)
+    .filter(
+      (path) => path.portalId === referencePath.portalId && path.coreId === referencePath.coreId
+    )
     .map((path) => path.id);
 }

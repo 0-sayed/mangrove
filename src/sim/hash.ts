@@ -42,7 +42,9 @@ export function stableStringify(value: unknown): string {
     return `{${entries.join(",")}}`;
   }
 
-  throw new Error("State hash values must be JSON-compatible plain records, arrays, strings, booleans, null, or finite numbers.");
+  throw new Error(
+    "State hash values must be JSON-compatible plain records, arrays, strings, booleans, null, or finite numbers."
+  );
 }
 
 export function hashState(value: unknown): string {

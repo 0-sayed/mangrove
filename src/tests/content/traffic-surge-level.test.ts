@@ -10,7 +10,12 @@ import {
   trafficSurgeTowerDefs,
   requestProcessorDef
 } from "@content/traffic-surge-level";
-import { validateEnemyDef, validateLevelConfig, validateMapDef, validateTowerDef } from "@content/schemas";
+import {
+  validateEnemyDef,
+  validateLevelConfig,
+  validateMapDef,
+  validateTowerDef
+} from "@content/schemas";
 import { towerCatalogFor } from "@content/software-components";
 
 describe("Traffic Surge At The Gate content", () => {
@@ -70,7 +75,9 @@ describe("Traffic Surge At The Gate content", () => {
     const waveIds = new Set(trafficSurgeLevel.waves.map((wave) => wave.id));
 
     expect(trafficSurgeLevel.mapId).toBe(trafficSurgeMap.id);
-    expect(trafficSurgeLevel.availableTowerIds).toEqual(trafficSurgeTowerDefs.map((tower) => tower.id));
+    expect(trafficSurgeLevel.availableTowerIds).toEqual(
+      trafficSurgeTowerDefs.map((tower) => tower.id)
+    );
 
     for (const towerId of trafficSurgeLevel.availableTowerIds) {
       expect(towerIds.has(towerId)).toBe(true);
@@ -113,7 +120,9 @@ describe("Traffic Surge At The Gate content", () => {
   });
 
   it("lets the starter processor visibly resolve a basic request in one work cycle", () => {
-    const requestRunner = trafficSurgeEnemyDefs.find((enemyDef) => enemyDef.id === "request-runner");
+    const requestRunner = trafficSurgeEnemyDefs.find(
+      (enemyDef) => enemyDef.id === "request-runner"
+    );
 
     expect(requestRunner).toBeDefined();
     expect(requestProcessorDef.combat.work).toBeGreaterThanOrEqual(requestRunner?.maxHealth ?? 0);
@@ -122,7 +131,9 @@ describe("Traffic Surge At The Gate content", () => {
   it("places flexible pads for first-level tower-defense decisions", () => {
     const processorPad = trafficSurgeMap.buildPads.find((pad) => pad.id === "pad-processor-a");
     const queuePad = trafficSurgeMap.buildPads.find((pad) => pad.id === "pad-queue-a");
-    const loadBalancerPad = trafficSurgeMap.buildPads.find((pad) => pad.id === "pad-load-balancer-a");
+    const loadBalancerPad = trafficSurgeMap.buildPads.find(
+      (pad) => pad.id === "pad-load-balancer-a"
+    );
     const serviceCorePad = trafficSurgeMap.buildPads.find((pad) => pad.id === "pad-service-core-a");
 
     expect(processorPad?.allowedTowerKinds).toEqual(["processor", "queue", "load-balancer"]);
@@ -134,7 +145,9 @@ describe("Traffic Surge At The Gate content", () => {
       y: 4,
       allowedTowerKinds: ["processor", "queue", "load-balancer"]
     });
-    expect(Math.hypot((serviceCorePad?.x ?? 0) - 15, (serviceCorePad?.y ?? 0) - 6)).toBeLessThanOrEqual(3);
+    expect(
+      Math.hypot((serviceCorePad?.x ?? 0) - 15, (serviceCorePad?.y ?? 0) - 6)
+    ).toBeLessThanOrEqual(3);
     expect(requestProcessorDef.range + requestQueueDef.range).toBeGreaterThanOrEqual(4);
     expect(loadBalancerGateDef.range).toBeGreaterThanOrEqual(2.5);
   });

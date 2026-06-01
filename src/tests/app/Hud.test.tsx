@@ -2,7 +2,11 @@ import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { Hud } from "@app/Hud";
-import { commandForBuildCardClick, type BuildPadMenuOption, type BuildPadMenuState } from "@app/build-menu";
+import {
+  commandForBuildCardClick,
+  type BuildPadMenuOption,
+  type BuildPadMenuState
+} from "@app/build-menu";
 import {
   advanceRun,
   applyRunCommand,
@@ -63,11 +67,42 @@ describe("Hud", () => {
       />
     );
 
-    expect(html).toContain("Start Normal Flow");
+    expect(html).not.toContain("Prepare");
+    expect(html).not.toContain("No wave");
+    expect(html).not.toContain("No Wave Available");
+    expect(html).not.toContain("Start Normal Flow");
+    expect(html).not.toContain(">Processors<");
     expect(html).toContain("Protect Service Core");
     expect(html).toContain("Service Core Health");
     expect(html).toContain("Build Budget");
     expect(html).toContain("Pressure");
+    expect(html).toContain("Begin Normal Flow");
+  });
+
+  it("renders the provided next wave preview", () => {
+    const run = createInitialRun(12345);
+    const html = renderToString(
+      <Hud
+        snapshot={toRunSnapshot(run)}
+        controls={getRunControls(run.game)}
+        runSpeed={1}
+        wavePreview={{
+          label: "Normal Flow",
+          pressureLabel: "Low pressure",
+          enemiesLabel: "Request Runner",
+          hint: "Basic traffic follows the main road."
+        }}
+        onCommand={() => undefined}
+        onRestartLevel={() => undefined}
+        onRunSpeedChange={() => undefined}
+      />
+    );
+
+    expect(html).toContain('aria-label="Next wave preview"');
+    expect(html).toContain("Normal Flow");
+    expect(html).toContain("Low pressure");
+    expect(html).toContain("Request Runner");
+    expect(html).toContain("Basic traffic follows the main road.");
   });
 
   it("renders catalog-driven build cards with tower info", () => {
@@ -90,7 +125,8 @@ describe("Hud", () => {
             shortName: "Queue",
             role: "control",
             iconAssetId: "building-queue-tower-filling",
-            summary: "Buffers burst traffic so processors get more time.",
+            gameJob: "Buffers burst traffic so processors get more time.",
+            softwareShadow: "Job queue / buffer",
             effect: "Buffers up to 3 connected requests so processors can consume them.",
             cost: 25,
             range: 2.2,
@@ -98,7 +134,10 @@ describe("Hud", () => {
             cooldownTicks: 30,
             canBuild: true,
             isSelected: true,
-            isAllowedOnSelectedPad: true
+            isAllowedOnSelectedPad: true,
+            connectionExplanations: [
+              "Connected coverage: this queue can buffer traffic for Request Processor."
+            ]
           },
           options: [
             {
@@ -107,7 +146,8 @@ describe("Hud", () => {
               shortName: "Processor",
               role: "processing",
               iconAssetId: "building-request-processor-working",
-              summary: "Claims nearby requests and completes them as work.",
+              gameJob: "Claims nearby requests and completes them as work.",
+              softwareShadow: "Processor pool / request processing capacity",
               effect: "Claims and completes one basic request every 12 ticks.",
               cost: 30,
               range: 2.6,
@@ -115,7 +155,8 @@ describe("Hud", () => {
               cooldownTicks: 12,
               canBuild: true,
               isSelected: false,
-              isAllowedOnSelectedPad: true
+              isAllowedOnSelectedPad: true,
+              connectionExplanations: []
             },
             {
               towerId: "request-queue",
@@ -123,7 +164,8 @@ describe("Hud", () => {
               shortName: "Queue",
               role: "control",
               iconAssetId: "building-queue-tower-filling",
-              summary: "Buffers burst traffic so processors get more time.",
+              gameJob: "Buffers burst traffic so processors get more time.",
+              softwareShadow: "Job queue / buffer",
               effect: "Buffers up to 3 connected requests so processors can consume them.",
               cost: 25,
               range: 2.2,
@@ -131,7 +173,10 @@ describe("Hud", () => {
               cooldownTicks: 30,
               canBuild: true,
               isSelected: true,
-              isAllowedOnSelectedPad: true
+              isAllowedOnSelectedPad: true,
+              connectionExplanations: [
+                "Connected coverage: this queue can buffer traffic for Request Processor."
+              ]
             },
             {
               towerId: "load-balancer-gate",
@@ -139,7 +184,8 @@ describe("Hud", () => {
               shortName: "Balancer",
               role: "routing",
               iconAssetId: "building-ingress-tower-flowing",
-              summary: "Moves pressure toward healthier lanes.",
+              gameJob: "Moves pressure toward healthier lanes.",
+              softwareShadow: "Traffic distribution toward healthier capacity",
               effect: "Routes new traffic at covered forks toward healthier downstream capacity.",
               cost: 35,
               range: 2.8,
@@ -147,7 +193,8 @@ describe("Hud", () => {
               cooldownTicks: 24,
               canBuild: true,
               isSelected: false,
-              isAllowedOnSelectedPad: true
+              isAllowedOnSelectedPad: true,
+              connectionExplanations: []
             }
           ]
         }}
@@ -158,17 +205,22 @@ describe("Hud", () => {
     );
 
     expect(html).toContain("build-bar");
-    expect(html).toContain("aria-label=\"Component catalog\"");
-    expect(html).toContain("aria-label=\"Choose Request Processor (30)\"");
-    expect(html).toContain("aria-label=\"Choose Request Queue (25)\"");
-    expect(html).toContain("aria-label=\"Choose Load Balancer Gate (35)\"");
-    expect(html).toContain("aria-pressed=\"true\"");
+    expect(html).toContain('aria-label="Component catalog"');
+    expect(html).toContain('aria-label="Choose Request Processor for 30 budget"');
+    expect(html).toContain('aria-label="Choose Request Queue for 25 budget"');
+    expect(html).toContain('aria-label="Choose Load Balancer Gate for 35 budget"');
+    expect(html).toContain('aria-pressed="true"');
     expect(html).toContain(">Processor<");
     expect(html).toContain(">Queue<");
     expect(html).toContain(">Balancer<");
     expect(html).toContain("Request Queue");
     expect(html).toContain("Control");
+    expect(html).toContain("Buffers burst traffic so processors get more time.");
+    expect(html).toContain("Job queue / buffer");
     expect(html).toContain("Buffers up to 3 connected requests so processors can consume them.");
+    expect(html).toContain(
+      "Connected coverage: this queue can buffer traffic for Request Processor."
+    );
     expect(html).toContain("Range");
     expect(html).toContain("Buffer");
     expect(html).toContain("Release");
@@ -184,7 +236,8 @@ describe("Hud", () => {
       shortName: "Processor",
       role: "processing",
       iconAssetId: "building-request-processor-working",
-      summary: "Claims nearby requests and completes them as work.",
+      gameJob: "Claims nearby requests and completes them as work.",
+      softwareShadow: "Processor pool / request processing capacity",
       effect: "Claims and completes one basic request every 12 ticks.",
       cost: 30,
       range: 2.6,
@@ -192,7 +245,8 @@ describe("Hud", () => {
       cooldownTicks: 12,
       canBuild: true,
       isSelected: false,
-      isAllowedOnSelectedPad: true
+      isAllowedOnSelectedPad: true,
+      connectionExplanations: []
     };
     const buildMenu: BuildPadMenuState = {
       padId: "pad-processor-a",
@@ -223,7 +277,7 @@ describe("Hud", () => {
       />
     );
 
-    expect(html).toContain("aria-label=\"Restart level\"");
+    expect(html).toContain('aria-label="Restart level"');
     expect(html).toContain("Restart Level");
   });
 
@@ -250,20 +304,18 @@ describe("Hud", () => {
       waveId: "wave-normal-flow"
     });
     const recap = advanceUntil(started, "recap");
-    const finalWaveStarted = applyRunCommand(
-      advanceUntil(
-        applyRunCommand(recap, {
-          type: "StartWave",
-          waveId: "wave-burst-surge"
-        }),
-        "recap"
-      ),
-      {
-        type: "StartWave",
-        waveId: "wave-hot-shard"
-      }
-    );
-    const completed = advanceUntil(finalWaveStarted, "complete");
+    const {
+      activeWaveId: _activeWaveId,
+      activeWaveStartedTick: _activeWaveStartedTick,
+      ...baseGame
+    } = recap.game;
+    void _activeWaveId;
+    void _activeWaveStartedTick;
+    const completedGame = {
+      ...baseGame,
+      phase: "complete" as const,
+      completedWaveIds: baseGame.config.waves.map((wave) => wave.id)
+    };
 
     const runningHtml = renderToString(
       <Hud
@@ -287,8 +339,8 @@ describe("Hud", () => {
     );
     const completedHtml = renderToString(
       <Hud
-        snapshot={toRunSnapshot(completed)}
-        controls={getRunControls(completed.game)}
+        snapshot={toRunSnapshot({ game: completedGame, pendingCommands: [] })}
+        controls={getRunControls(completedGame)}
         runSpeed={1}
         onCommand={() => undefined}
         onRestartLevel={() => undefined}
@@ -298,10 +350,40 @@ describe("Hud", () => {
 
     expect(runningHtml).toContain("Normal Flow Running");
     expect(runningHtml).not.toContain("Start Normal Flow");
-    expect(recapHtml).toContain("Start Burst Surge");
-    expect(recapHtml).not.toContain("No Wave Available");
-    expect(completedHtml).toContain("No Wave Available");
+    expect(recapHtml).toContain("Begin Burst Surge");
+    expect(recapHtml).not.toContain("Start Burst Surge");
+    expect(completedHtml).toContain("All Waves Complete");
+    expect(completedHtml).not.toContain("No Wave Available");
     expect(completedHtml).not.toContain("Start Complete");
+  });
+
+  it("does not label defeat as all waves complete", () => {
+    const initial = createInitialRun(12345);
+    const {
+      activeWaveId: _activeWaveId,
+      activeWaveStartedTick: _activeWaveStartedTick,
+      ...game
+    } = initial.game;
+    void _activeWaveId;
+    void _activeWaveStartedTick;
+    const defeatedGame = {
+      ...game,
+      phase: "defeat" as const,
+      meters: { townHealth: 0, buildBudget: 60, pressure: 0 }
+    };
+    const html = renderToString(
+      <Hud
+        snapshot={toRunSnapshot({ game: defeatedGame, pendingCommands: [] })}
+        controls={getRunControls(defeatedGame)}
+        runSpeed={1}
+        onCommand={() => undefined}
+        onRestartLevel={() => undefined}
+        onRunSpeedChange={() => undefined}
+      />
+    );
+
+    expect(html).toContain("Core Failed");
+    expect(html).not.toContain("All Waves Complete");
   });
 
   it("renders a game speed segmented control", () => {
@@ -317,11 +399,11 @@ describe("Hud", () => {
       />
     );
 
-    expect(html).toContain("aria-label=\"Game speed\"");
+    expect(html).toContain('aria-label="Game speed"');
     expect(html).toContain("Pause");
     expect(html).toContain("1x");
     expect(html).toContain("2x");
     expect(html).toContain("4x");
-    expect(html).toContain("aria-pressed=\"true\">2x");
+    expect(html).toContain('aria-pressed="true">2x');
   });
 });

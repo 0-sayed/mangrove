@@ -39,82 +39,82 @@ These assets are required for the corrected first playable.
 
 ### Map And Road Assets
 
-| Asset id | Purpose | Size target | Animation |
-| --- | --- | --- | --- |
-| `map-ground-grass` | Base ground tile | 32x32 | 2-frame grass/sparkle shift |
-| `map-road-straight` | Straight enemy road | 32x32 | 3-frame subtle directional flow |
-| `map-road-corner` | Road bend | 32x32 | 3-frame directional flow |
-| `map-road-fork` | Load-balancer fork/junction | 32x32 or 2x2 | 3-frame branch pulse |
-| `map-incident-portal` | Enemy spawn point | 2x2 tiles | 4-frame opening pulse |
-| `map-service-core` | Protected Service Core | 2x2 or 3x3 tiles | 4-frame heartbeat / work state |
-| `map-build-pad` | Empty build location | 2x2 tiles | 3-frame available pulse |
-| `map-build-pad-locked` | Locked future build pad | 2x2 tiles | 2-frame dim pulse |
-| `map-placement-valid` | Placement feedback | pad-sized overlay | 3-frame green ring |
-| `map-placement-invalid` | Invalid placement feedback | pad-sized overlay | 3-frame red shake |
+| Asset id                | Purpose                     | Size target       | Animation                       |
+| ----------------------- | --------------------------- | ----------------- | ------------------------------- |
+| `map-ground-grass`      | Base ground tile            | 32x32             | 2-frame grass/sparkle shift     |
+| `map-road-straight`     | Straight enemy road         | 32x32             | 3-frame subtle directional flow |
+| `map-road-corner`       | Road bend                   | 32x32             | 3-frame directional flow        |
+| `map-road-fork`         | Load-balancer fork/junction | 32x32 or 2x2      | 3-frame branch pulse            |
+| `map-incident-portal`   | Enemy spawn point           | 2x2 tiles         | 4-frame opening pulse           |
+| `map-service-core`      | Protected Service Core      | 2x2 or 3x3 tiles  | 4-frame heartbeat / work state  |
+| `map-build-pad`         | Empty build location        | 2x2 tiles         | 3-frame available pulse         |
+| `map-build-pad-locked`  | Locked future build pad     | 2x2 tiles         | 2-frame dim pulse               |
+| `map-placement-valid`   | Placement feedback          | pad-sized overlay | 3-frame green ring              |
+| `map-placement-invalid` | Invalid placement feedback  | pad-sized overlay | 3-frame red shake               |
 
 ### Tower Assets
 
-| Asset id | Purpose | Size target | Animation |
-| --- | --- | --- | --- |
-| `tower-processor` | Request Processor / processor pool | 2x2 tiles | `idle`, `processing`, `saturated`; 3-5 frames each |
-| `tower-request-queue` | Limited queue/buffer tower | 2x2 tiles | `empty`, `holding`, `overflowing`; 3-5 frames each |
-| `tower-load-balancer` | Route splitter / fork controller | 2x2 tiles | `idle`, `routing`, `unhealthy-target`; 3-5 frames each |
+| Asset id              | Purpose                            | Size target | Animation                                              |
+| --------------------- | ---------------------------------- | ----------- | ------------------------------------------------------ |
+| `tower-processor`     | Request Processor / processor pool | 2x2 tiles   | `idle`, `processing`, `saturated`; 3-5 frames each     |
+| `tower-request-queue` | Limited queue/buffer tower         | 2x2 tiles   | `empty`, `holding`, `overflowing`; 3-5 frames each     |
+| `tower-load-balancer` | Route splitter / fork controller   | 2x2 tiles   | `idle`, `routing`, `unhealthy-target`; 3-5 frames each |
 
 ### Enemy Assets
 
-| Asset id | Purpose | Size target | Animation |
-| --- | --- | --- | --- |
-| `enemy-request-runner` | Basic fast attacker | 16x16 or 24x24 | 4-frame run/glow loop |
-| `enemy-burst-swarm` | Small group attacker | 12-16 px each | 4-frame quick jitter loop |
-| `enemy-heavy-payload` | Slow durable attacker | 24x24 or 32x32 | 4-frame heavy march loop |
+| Asset id               | Purpose               | Size target    | Animation                 |
+| ---------------------- | --------------------- | -------------- | ------------------------- |
+| `enemy-request-runner` | Basic fast attacker   | 16x16 or 24x24 | 4-frame run/glow loop     |
+| `enemy-burst-swarm`    | Small group attacker  | 12-16 px each  | 4-frame quick jitter loop |
+| `enemy-heavy-payload`  | Slow durable attacker | 24x24 or 32x32 | 4-frame heavy march loop  |
 
 ### Component Effect Assets
 
-| Asset id | Purpose | Size target | Animation |
-| --- | --- | --- | --- |
-| `effect-processor-claim` | Processor claims request work | 24x24 or arc segment | 3-5 frame claim/lock |
-| `effect-processor-complete` | Processor completes request | 32x32 | 4-frame ack burst |
-| `effect-enemy-resolved` | Enemy defeated/resolved | 32x32 | 6-frame green/cyan burst |
-| `effect-leak` | Enemy reaches Service Core | 32x32 or core overlay | 6-frame red impact |
-| `effect-budget-gain` | Reward earned | HUD/map flash | 4-frame coin/data sparkle |
-| `effect-service-core-health-loss` | Service Core Health falls | HUD/core flash | 4-frame red pulse |
-| `effect-range-ring` | Tower range preview | scalable ring | 4-frame shimmer |
-| `effect-coverage-link` | Shows connected tower/road influence | line or tile overlay | 3-frame pulse |
-| `effect-support-aura` | Shows tower support radius | scalable aura | 4-frame soft pulse |
-| `effect-route-arrow` | Shows Load Balancer route choice | directional overlay | 4-frame arrow pulse |
-| `effect-weak-coverage` | Warns that a lane or routed branch is under-defended | road/pad overlay | 4-frame warning blink |
-| `effect-queue-hold` | Request Queue holding enemies | 32x32 | 4-frame amber lock/loop |
-| `effect-route-split` | Load Balancer Gate routes enemy | 32x32 | 4-frame branch pulse |
-| `effect-wave-start` | Wave starts | screen/map overlay | 6-frame warning sweep |
-| `effect-wave-end` | Wave ends | screen/map overlay | 6-frame settle/checkmark |
+| Asset id                          | Purpose                                              | Size target           | Animation                 |
+| --------------------------------- | ---------------------------------------------------- | --------------------- | ------------------------- |
+| `effect-processor-claim`          | Processor claims request work                        | 24x24 or arc segment  | 3-5 frame claim/lock      |
+| `effect-processor-complete`       | Processor completes request                          | 32x32                 | 4-frame ack burst         |
+| `effect-enemy-resolved`           | Enemy defeated/resolved                              | 32x32                 | 6-frame green/cyan burst  |
+| `effect-leak`                     | Enemy reaches Service Core                           | 32x32 or core overlay | 6-frame red impact        |
+| `effect-budget-gain`              | Reward earned                                        | HUD/map flash         | 4-frame coin/data sparkle |
+| `effect-service-core-health-loss` | Service Core Health falls                            | HUD/core flash        | 4-frame red pulse         |
+| `effect-range-ring`               | Tower range preview                                  | scalable ring         | 4-frame shimmer           |
+| `effect-coverage-link`            | Shows connected tower/road influence                 | line or tile overlay  | 3-frame pulse             |
+| `effect-support-aura`             | Shows tower support radius                           | scalable aura         | 4-frame soft pulse        |
+| `effect-route-arrow`              | Shows Load Balancer route choice                     | directional overlay   | 4-frame arrow pulse       |
+| `effect-weak-coverage`            | Warns that a lane or routed branch is under-defended | road/pad overlay      | 4-frame warning blink     |
+| `effect-queue-hold`               | Request Queue holding enemies                        | 32x32                 | 4-frame amber lock/loop   |
+| `effect-route-split`              | Load Balancer Gate routes enemy                      | 32x32                 | 4-frame branch pulse      |
+| `effect-wave-start`               | Wave starts                                          | screen/map overlay    | 6-frame warning sweep     |
+| `effect-wave-end`                 | Wave ends                                            | screen/map overlay    | 6-frame settle/checkmark  |
 
 ### HUD And UI Assets
 
-| Asset id | Purpose | Size target | Animation |
-| --- | --- | --- | --- |
-| `ui-frame-hud` | Compact pixel HUD frame | scalable 9-slice | 2-frame idle/alert border |
-| `ui-icon-service-core-health` | Service Core Health meter icon | 16x16 or 24x24 | 3-frame healthy/damaged pulse |
-| `ui-icon-build-budget` | Build Budget icon | 16x16 or 24x24 | 3-frame earn/spend sparkle |
-| `ui-icon-pressure` | Pressure meter icon | 16x16 or 24x24 | 3-frame stack/warning pulse |
-| `ui-button-build-processor` | Request Processor build control | compact button | hover/pressed/affordable states |
-| `ui-button-build-request-queue` | Request Queue build control | compact button | hover/pressed/affordable states |
-| `ui-button-build-load-balancer` | Load Balancer build control | compact button | hover/pressed/affordable states |
-| `ui-wave-preview` | Upcoming wave preview frame | compact panel | 2-frame open/attention state |
-| `ui-tooltip-panel` | Concise hover tooltip frame | scalable 9-slice | 2-frame subtle scan/fill |
+| Asset id                        | Purpose                         | Size target      | Animation                       |
+| ------------------------------- | ------------------------------- | ---------------- | ------------------------------- |
+| `ui-frame-hud`                  | Compact pixel HUD frame         | scalable 9-slice | 2-frame idle/alert border       |
+| `ui-icon-service-core-health`   | Service Core Health meter icon  | 16x16 or 24x24   | 3-frame healthy/damaged pulse   |
+| `ui-icon-build-budget`          | Build Budget icon               | 16x16 or 24x24   | 3-frame earn/spend sparkle      |
+| `ui-icon-pressure`              | Pressure meter icon             | 16x16 or 24x24   | 3-frame stack/warning pulse     |
+| `ui-button-build-processor`     | Request Processor build control | compact button   | hover/pressed/affordable states |
+| `ui-button-build-request-queue` | Request Queue build control     | compact button   | hover/pressed/affordable states |
+| `ui-button-build-load-balancer` | Load Balancer build control     | compact button   | hover/pressed/affordable states |
+| `ui-wave-preview`               | Upcoming wave preview frame     | compact panel    | 2-frame open/attention state    |
+| `ui-tooltip-panel`              | Concise hover tooltip frame     | scalable 9-slice | 2-frame subtle scan/fill        |
 
 ## Current Runtime Assets
 
 These generated ideas are available to runtime code while fuller bespoke art is built:
 
-| Asset id | Meaning |
-| --- | --- |
-| `building-request-processor-*` | Request Processor building states |
-| `building-queue-tower-*` | Request Queue building states |
-| `building-ingress-tower-*` | Ingress/routing tower states |
-| `building-db-vault` | Stand-in for `map-service-core` or later DB Vault |
-| `enemy-request-runner` / `enemy-burst-swarm` | First-slice enemy states |
-| `ui-icon-service-core-health` | Service Core Health meter icon |
-| `ui-icon-pressure` | Pressure meter icon |
+| Asset id                                     | Meaning                                           |
+| -------------------------------------------- | ------------------------------------------------- |
+| `building-request-processor-*`               | Request Processor building states                 |
+| `building-queue-tower-*`                     | Request Queue building states                     |
+| `building-ingress-tower-*`                   | Ingress/routing tower states                      |
+| `building-db-vault`                          | Stand-in for `map-service-core` or later DB Vault |
+| `enemy-request-runner` / `enemy-burst-swarm` | First-slice enemy states                          |
+| `ui-icon-service-core-health`                | Service Core Health meter icon                    |
+| `ui-icon-pressure`                           | Pressure meter icon                               |
 
 New gameplay assets should use the TD names above.
 

@@ -32,7 +32,12 @@ const validPathDef = {
   length: 12
 };
 
-const validBuildPadDef: BuildPadDef = { id: "pad-processor-a", x: 4, y: 3, allowedTowerKinds: ["processor"] };
+const validBuildPadDef: BuildPadDef = {
+  id: "pad-processor-a",
+  x: 4,
+  y: 3,
+  allowedTowerKinds: ["processor"]
+};
 
 const validMapDef = {
   id: "map-traffic-surge-contract",
@@ -84,7 +89,9 @@ const validWaveDef = {
     pressure: "low",
     hint: "Basic traffic follows the main road."
   },
-  spawns: [{ tick: 0, enemyId: "request-runner", pathId: "road-main", count: 3, intervalTicks: 20 }],
+  spawns: [
+    { tick: 0, enemyId: "request-runner", pathId: "road-main", count: 3, intervalTicks: 20 }
+  ],
   budgetReward: 10
 };
 
@@ -142,15 +149,26 @@ describe("TD content and runtime schemas", () => {
 
   it("accepts TD commands and rejects removed prototype commands", () => {
     expect(validateCommand({ type: "StartWave", waveId: "wave-normal-flow" }).ok).toBe(true);
-    expect(validateCommand({ type: "BuildTower", towerId: "request-processor", padId: "pad-processor-a" }).ok).toBe(true);
-    expect(validateCommand({ type: "SellTower", towerInstanceId: "request-processor@pad-processor-a#0" }).ok).toBe(true);
+    expect(
+      validateCommand({
+        type: "BuildTower",
+        towerId: "request-processor",
+        padId: "pad-processor-a"
+      }).ok
+    ).toBe(true);
+    expect(
+      validateCommand({ type: "SellTower", towerInstanceId: "request-processor@pad-processor-a#0" })
+        .ok
+    ).toBe(true);
     expect(validateCommand({ type: "SetBuildIntent", towerId: "request-processor" }).ok).toBe(true);
     expect(validateCommand({ type: "ClearBuildIntent" }).ok).toBe(true);
     expect(validateCommand({ type: "SelectEntity", entityId: "tower-1" }).ok).toBe(true);
     expect(validateCommand({ type: "ClearSelection" }).ok).toBe(true);
     expect(validateCommand({ type: "SetHover", entityId: "pad-processor-a" }).ok).toBe(true);
     expect(validateCommand({ type: "ClearHover" }).ok).toBe(true);
-    expect(validateCommand({ type: ["Set", "Processor", "Count"].join(""), count: 2 }).ok).toBe(false);
+    expect(validateCommand({ type: ["Set", "Processor", "Count"].join(""), count: 2 }).ok).toBe(
+      false
+    );
   });
 
   it("accepts build, selection, hover, range, connection, and wave preview state", () => {
@@ -159,7 +177,10 @@ describe("TD content and runtime schemas", () => {
     expect(validateSelectionState({}).ok).toBe(true);
     expect(validateHoverState({ entityId: "pad-processor-a" }).ok).toBe(true);
     expect(validateHoverState({}).ok).toBe(true);
-    expect(validateRangePreview({ towerId: "request-processor", padId: "pad-processor-a", radius: 2.5 }).ok).toBe(true);
+    expect(
+      validateRangePreview({ towerId: "request-processor", padId: "pad-processor-a", radius: 2.5 })
+        .ok
+    ).toBe(true);
     expect(
       validateConnectionPreview({
         sourceId: "request-queue",
@@ -196,7 +217,10 @@ describe("TD content and runtime schemas", () => {
         hint: "Basic traffic follows the main road."
       }).ok
     ).toBe(true);
-    expect(validateConnectionPreview({ sourceId: "request-queue", targetIds: [], kind: "buffer-window" }).ok).toBe(false);
+    expect(
+      validateConnectionPreview({ sourceId: "request-queue", targetIds: [], kind: "buffer-window" })
+        .ok
+    ).toBe(false);
   });
 
   it("accepts TD simulator snapshots and events without requiring combat", () => {
@@ -236,7 +260,9 @@ describe("TD content and runtime schemas", () => {
       }).ok
     ).toBe(true);
 
-    expect(validateSimEvent({ tick: 0, type: "wave.started", waveId: "wave-normal-flow" }).ok).toBe(true);
+    expect(validateSimEvent({ tick: 0, type: "wave.started", waveId: "wave-normal-flow" }).ok).toBe(
+      true
+    );
     expect(
       validateSimEvent({
         tick: 1,
@@ -269,7 +295,8 @@ describe("TD content and runtime schemas", () => {
         pathId: "road-main",
         progress: 0.4,
         work: 1,
-        workSignalId: "work-signal:4:request-processor@pad-processor-a#0:enemy:wave-normal-flow:0:0",
+        workSignalId:
+          "work-signal:4:request-processor@pad-processor-a#0:enemy:wave-normal-flow:0:0",
         sourceQueueTowerInstanceId: "request-queue@pad-queue-a#1"
       }).ok
     ).toBe(true);
@@ -308,7 +335,14 @@ describe("TD content and runtime schemas", () => {
         reason: "healthier-coverage"
       }).ok
     ).toBe(true);
-    expect(validateSimEvent({ tick: 0, type: "tower.built", towerId: "request-processor", padId: "pad-processor-a" }).ok).toBe(true);
+    expect(
+      validateSimEvent({
+        tick: 0,
+        type: "tower.built",
+        towerId: "request-processor",
+        padId: "pad-processor-a"
+      }).ok
+    ).toBe(true);
     expect(
       validateSimEvent({
         tick: 0,
@@ -319,9 +353,15 @@ describe("TD content and runtime schemas", () => {
         refund: 22
       }).ok
     ).toBe(true);
-    expect(validateSimEvent({ tick: 0, type: "build-intent.changed", towerId: "request-processor" }).ok).toBe(true);
-    expect(validateSimEvent({ tick: 0, type: "selection.changed", entityId: "tower-1" }).ok).toBe(true);
-    expect(validateSimEvent({ tick: 0, type: "hover.changed", entityId: "pad-processor-a" }).ok).toBe(true);
+    expect(
+      validateSimEvent({ tick: 0, type: "build-intent.changed", towerId: "request-processor" }).ok
+    ).toBe(true);
+    expect(validateSimEvent({ tick: 0, type: "selection.changed", entityId: "tower-1" }).ok).toBe(
+      true
+    );
+    expect(
+      validateSimEvent({ tick: 0, type: "hover.changed", entityId: "pad-processor-a" }).ok
+    ).toBe(true);
   });
 
   it("allows snapshots to report exhausted Service Core Health", () => {

@@ -30,7 +30,10 @@ function hasConnectedProcessor(
   });
 }
 
-export function enemyMatchesTowerTargets(enemyDef: EnemyDef, targets: readonly TargetTag[]): boolean {
+export function enemyMatchesTowerTargets(
+  enemyDef: EnemyDef,
+  targets: readonly TargetTag[]
+): boolean {
   return targets.some((target) => {
     if (target === "ground") {
       return true;
@@ -44,7 +47,11 @@ export function enemyMatchesTowerTargets(enemyDef: EnemyDef, targets: readonly T
   });
 }
 
-export function coveredPathIdsForTower(map: MapDef, tower: SnapshotTower, towerDef: TowerDef): string[] {
+export function coveredPathIdsForTower(
+  map: MapDef,
+  tower: SnapshotTower,
+  towerDef: TowerDef
+): string[] {
   const pad = map.buildPads.find((candidate) => candidate.id === tower.padId);
 
   if (!pad) {
@@ -78,14 +85,19 @@ export function scorePathCoverage({
       return score + towerDef.combat.work * (100 / towerDef.combat.cooldownTicks);
     }
 
-    if (towerDef.kind === "queue" && hasConnectedProcessor(map, tower, towerDef, towers, towerDefsById)) {
+    if (
+      towerDef.kind === "queue" &&
+      hasConnectedProcessor(map, tower, towerDef, towers, towerDefsById)
+    ) {
       return score + 1.5;
     }
 
     return score;
   }, 0);
 
-  const activePressure = enemies.filter((enemy) => enemy.status === "active" && enemy.pathId === pathId).length;
+  const activePressure = enemies.filter(
+    (enemy) => enemy.status === "active" && enemy.pathId === pathId
+  ).length;
 
   return coverageScore - activePressure;
 }
@@ -110,8 +122,20 @@ export function healthiestPathId({
   }
 
   return candidatePathIds.reduce((bestPathId, candidatePathId) => {
-    const bestScore = scorePathCoverage({ map, pathId: bestPathId, towers, towerDefsById, enemies });
-    const candidateScore = scorePathCoverage({ map, pathId: candidatePathId, towers, towerDefsById, enemies });
+    const bestScore = scorePathCoverage({
+      map,
+      pathId: bestPathId,
+      towers,
+      towerDefsById,
+      enemies
+    });
+    const candidateScore = scorePathCoverage({
+      map,
+      pathId: candidatePathId,
+      towers,
+      towerDefsById,
+      enemies
+    });
 
     return candidateScore > bestScore ? candidatePathId : bestPathId;
   }, candidatePathIds[0] ?? pathId);
@@ -170,7 +194,9 @@ export function deriveConnectionPreviews({
 
           return (
             candidateDef?.kind === "processor" &&
-            coveredPathIdsForTower(map, candidate, candidateDef).some((pathId) => coveredPathIds.includes(pathId))
+            coveredPathIdsForTower(map, candidate, candidateDef).some((pathId) =>
+              coveredPathIds.includes(pathId)
+            )
           );
         })
         .map((candidate) => candidate.id);
@@ -182,9 +208,7 @@ export function deriveConnectionPreviews({
       }
 
       const queuedEnemyCount = enemies.filter(
-        (enemy) =>
-          enemy.status === "active" &&
-          enemy.queuedByTowerInstanceId === tower.id
+        (enemy) => enemy.status === "active" && enemy.queuedByTowerInstanceId === tower.id
       ).length;
 
       if (queuedEnemyCount >= REQUEST_QUEUE_CAPACITY) {
@@ -206,7 +230,10 @@ export function deriveConnectionPreviews({
     const candidatePathIds = routeCandidatePathIds(map, path.id);
     const strongestPathScore = candidatePathIds.reduce(
       (bestScore, candidatePathId) =>
-        Math.max(bestScore, scorePathCoverage({ map, pathId: candidatePathId, towers, towerDefsById, enemies })),
+        Math.max(
+          bestScore,
+          scorePathCoverage({ map, pathId: candidatePathId, towers, towerDefsById, enemies })
+        ),
       pathScore
     );
 

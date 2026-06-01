@@ -23,11 +23,11 @@ describe("GameOverScreen", () => {
       />
     );
 
-    expect(html).toContain("role=\"alertdialog\"");
+    expect(html).toContain('role="alertdialog"');
     expect(html).toContain("Your server crashed");
     expect(html).toContain("Service Core Health reached 0");
     expect(html).toContain("Core failed");
-    expect(html).toContain("aria-label=\"Restart level after game over\"");
+    expect(html).toContain('aria-label="Restart level after game over"');
     expect(html).toContain("Restart Level");
   });
 });

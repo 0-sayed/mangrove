@@ -35,11 +35,7 @@ export function resolveDevPort(branch) {
   return hashPort(branch || "detached");
 }
 
-export function createDevServerSpawnConfig(
-  port,
-  argv,
-  platform = process.platform
-) {
+export function createDevServerSpawnConfig(port, argv, platform = process.platform) {
   return {
     command: "pnpm",
     args: ["dev", ...argv],

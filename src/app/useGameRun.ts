@@ -73,7 +73,10 @@ function gameRunReducer(state: GameRun, action: GameRunAction): GameRun {
 
 export function useGameRun() {
   const [run, dispatch] = useReducer(gameRunReducer, undefined, createInitialRun);
-  const [runSpeed, setRunSpeed] = useReducer((_speed: RunSpeed, nextSpeed: RunSpeed) => nextSpeed, 1);
+  const [runSpeed, setRunSpeed] = useReducer(
+    (_speed: RunSpeed, nextSpeed: RunSpeed) => nextSpeed,
+    1
+  );
   const lastAdvanceTimeRef = useRef<number | undefined>(undefined);
 
   const snapshot = useMemo(() => toRunSnapshot(run), [run]);
@@ -99,7 +102,11 @@ export function useGameRun() {
       const lastAdvanceTime = lastAdvanceTimeRef.current ?? now;
       const elapsedTicks = calculateRunCatchUpTicks(lastAdvanceTime, now, runSpeed);
 
-      lastAdvanceTimeRef.current = calculateNextRunAdvanceTime(lastAdvanceTime, elapsedTicks, runSpeed);
+      lastAdvanceTimeRef.current = calculateNextRunAdvanceTime(
+        lastAdvanceTime,
+        elapsedTicks,
+        runSpeed
+      );
       dispatch({ type: "advance", ticks: elapsedTicks });
     }, RUN_TICK_INTERVAL_MS);
 
