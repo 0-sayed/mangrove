@@ -250,12 +250,13 @@ Preferred post-foundation unlock order:
 
 | Order | Component            | Unlock reason                                                     |
 | ----: | -------------------- | ----------------------------------------------------------------- |
-|     1 | Validation Gate      | Malformed traffic wastes processor/cache/database capacity.       |
-|     2 | Cache Kiosk          | Repeated hot traffic creates avoidable repeated work.             |
-|     3 | Load Balancer Gate   | Healthy fanout matters after one path is understood.              |
-|     4 | Observability Beacon | Hidden traits or unclear route risk need visibility.              |
-|     5 | Durable Vault        | State pressure creates corruption, loss, or duplicate-write risk. |
-|     6 | Dead Letter Trap     | Poison or rejected work needs isolation.                          |
+|     1 | Request Queue        | Burst pressure needs buffering before a reachable processor.      |
+|     2 | Validation Gate      | Malformed traffic wastes processor/cache/database capacity.       |
+|     3 | Cache Kiosk          | Repeated hot traffic creates avoidable repeated work.             |
+|     4 | Load Balancer Gate   | Healthy fanout matters after one path is understood.              |
+|     5 | Observability Beacon | Hidden traits or unclear route risk need visibility.              |
+|     6 | Durable Vault        | State pressure creates corruption, loss, or duplicate-write risk. |
+|     7 | Dead Letter Trap     | Poison or rejected work needs isolation.                          |
 
 ## Change Checklist
 

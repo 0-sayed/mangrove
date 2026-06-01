@@ -156,8 +156,10 @@ New graph gameplay assets should use the active graph/component names above. The
 
 Add these after the first graph loop works:
 
+- `component-request-queue`
 - `component-validation-gate`
 - `component-cache-kiosk`
+- `component-load-balancer-gate`
 - `component-observability-beacon`
 - `component-dead-letter-trap`
 - `enemy-malformed-glitch`

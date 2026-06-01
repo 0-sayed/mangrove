@@ -36,7 +36,8 @@ Goal:
 
 Must cover:
 
-- Runtime schemas for graph nodes, ports, edges, objectives, requests, waves, and warnings.
+- Runtime schemas for graph nodes, ports, edges, objectives, components, requests, waves, and warnings.
+- `ComponentDef` validation for available component ids, costs, ports, dependencies, and stats.
 - Commands for place component, remove component, connect ports, disconnect edge, select, hover, and start wave.
 - Wave-start gating for missing route, invalid edge, blocked dependency, cycle, and unsupported fanout.
 - Request spawning at Incident Portal and traversal over directed edges.
@@ -74,7 +75,7 @@ Must show:
 - Entry points and protected objectives.
 - Selected upstream/downstream dependency highlights.
 - Distinct visuals for request-flow edges and support/telemetry edges.
-- Browser smoke for visible graph board, HUD, request movement, and no blocking console errors.
+- Browser smoke for visible graph board, HUD, graph readability, and no blocking console errors.
 
 Do not change graph rules in Phaser.
 
@@ -91,4 +92,4 @@ Must include:
 - At least one visible failure state.
 - Wave preview, component inspector, warning list, blocked start reasons, and post-wave recap law.
 - Focused balance notes proving the player can explain valid route, processor throughput, and graph dependency warnings from visible behavior.
-- Typecheck, focused tests, replay/hash, and browser smoke.
+- Typecheck, focused tests, replay/hash, and browser smoke with visible request movement.
