@@ -1,103 +1,89 @@
 # Software Components
 
-Buildable items are software concepts expressed as tower-defense defenses. They should not become generic towers with software names.
+Buildable items are software concepts expressed as graph nodes. They should not become generic towers with software names.
 
-Runtime source for the current slice:
+Runtime source files still describe the TD007 road/pad prototype until SG implementation tasks replace them. Active component design lives here and in `graph-contract.md`.
 
-- `src/content/software-components.ts`
-- `src/content/traffic-surge-level.ts`
+Exact traversal, warning, and state-machine rules live in `mechanics-contract.md`.
 
-Exact interaction rules, target priority, state machines, and gameplay constants live in `mechanics-contract.md`.
+## Graph Node Catalog
 
-## First-Slice Components
-
-| Component          | Id                   | Cost | Range | Runtime behavior                                                         | Role       | Game verb | Software concept                            |
-| ------------------ | -------------------- | ---: | ----: | ------------------------------------------------------------------------ | ---------- | --------- | ------------------------------------------- |
-| Request Processor  | `request-processor`  |   30 |   2.6 | 3 work every 12 ticks                                                    | processing | Process   | Processor pool / request processor capacity |
-| Request Queue      | `request-queue`      |   25 |   2.2 | Buffers up to 3 connected requests so processors can consume queued work | control    | Buffer    | Job queue / finite buffer                   |
-| Load Balancer Gate | `load-balancer-gate` |   35 |   2.8 | Routes new traffic at covered forks toward healthier downstream capacity | routing    | Route     | Load balancer / routing policy              |
+| Component            | Type                | Ports                                          | Allowed upstream                                                             | Allowed downstream                                                                  | Prerequisite                            | Effect                                                     | Failure mode                                                 | Unlock level          |
+| -------------------- | ------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------ | --------------------- |
+| Incident Portal      | Entry               | `request.out`                                  | None                                                                         | API Gateway                                                                         | Authored by level                       | Emits wave requests and threat traits.                     | No playable ingress if missing.                              | First Request Path    |
+| API Gateway          | Ingress / boundary  | `request.in`, `request.out`                    | Incident Portal                                                              | Validation Gate, Load Balancer Gate, Request Queue, Request Processor, Cache Kiosk  | Entry route exists                      | Accepts traffic into the player-built system.              | No valid entry route or traffic reaches core unresolved.     | First Request Path    |
+| Request Processor    | Worker              | `request.in`, `request.out`, `ack.out`         | API Gateway, Validation Gate, Load Balancer Gate, Request Queue, Cache Kiosk | Durable Vault, Service Core                                                         | Reachable from entry                    | Spends deterministic work to resolve or advance requests.  | Throughput overwhelmed by burst or heavy work.               | First Request Path    |
+| Service Core         | Protected objective | `request.in`, `ack.out`                        | Request Processor, Cache Kiosk, Durable Vault                                | None                                                                                | At least one valid route from entry     | Terminal objective; receives safe resolved traffic.        | Harmful or unresolved requests leak health/trust.            | First Request Path    |
+| Request Queue        | Buffer              | `request.in`, `request.out`, `reject.out`      | API Gateway, Validation Gate, Load Balancer Gate                             | Request Processor, Dead Letter Trap                                                 | Reachable downstream Request Processor  | Stores burst traffic so processors can drain it.           | Backlog, overflow, or no consumer.                           | Burst Buffer          |
+| Validation Gate      | Boundary / filter   | `request.in`, `request.out`, `reject.out`      | API Gateway, Load Balancer Gate                                              | Cache Kiosk, Request Queue, Request Processor, Load Balancer Gate, Dead Letter Trap | Malformed or unsafe pressure introduced | Rejects malformed or poison traffic before expensive work. | Bad traffic wastes downstream capacity or corrupts state.    | Boundary Check        |
+| Cache Kiosk          | Cache / shortcut    | `request.in`, `hit.out`, `miss.out`            | API Gateway, Validation Gate, Load Balancer Gate                             | Request Processor, Durable Vault, Service Core                                      | Repeated traffic plus valid miss path   | Resolves repeated hot reads or sends misses downstream.    | Decorative cache, stale result, or blocked miss route.       | Hot Path              |
+| Load Balancer Gate   | Router / fanout     | `request.in`, `request.out-a`, `request.out-b` | API Gateway, Validation Gate                                                 | Validation Gate, Cache Kiosk, Request Queue, Request Processor                      | Two or more healthy downstream routes   | Chooses deterministic healthy branch for traffic.          | Routes into weak branch or becomes a no-op.                  | Routing Pressure      |
+| Observability Beacon | Support / telemetry | `telemetry.in`, `insight.out`                  | Support edges from components                                                | Support edges to HUD/graph warnings                                                 | Hidden or ambiguous threat exists       | Reveals hidden traits, weak routes, and risk metrics.      | Decorative visibility; player cannot explain hidden failure. | Visibility Gap        |
+| Durable Vault        | State               | `write.in`, `read.in`, `ack.out`               | Request Processor, Cache Kiosk                                               | Service Core                                                                        | Validated/protected write path          | Persists safe state-changing work.                         | Duplicate or corrupt writes damage integrity.                | Durable State         |
+| Dead Letter Trap     | Isolation           | `reject.in`                                    | Validation Gate, Request Queue, future poison producers                      | None initially                                                                      | Reject-producing component exists       | Quarantines unsafe work.                                   | Poison or malformed work keeps circulating or leaks.         | Unsafe Work Isolation |
 
 ## Component Mechanisms
 
-| Component          | What it does in play                                                                                                                                | What it must communicate                                   |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| Request Processor  | Claims one enemy in range, spends work capacity, and resolves it when enough work is applied.                                                       | Throughput comes from capacity near demand.                |
-| Request Queue      | Holds up to 3 active enemies only when it overlaps processor coverage; connected processors pull queued work after imminent live leaks are handled. | Queues need consumers, and every buffer is finite.         |
-| Load Balancer Gate | Reroutes eligible traffic at a fork toward healthier downstream coverage.                                                                           | Distribution helps only when the destination has capacity. |
-
-## Component Dependency Matrix
-
-Components can be placed independently, but not every component creates value alone. This is the main software-engineering lesson: infrastructure only helps when the downstream system can use it.
-
-| Component          | Can solve traffic alone?    | Depends on                                        | Helps                             | Failure mode                                                              |
-| ------------------ | --------------------------- | ------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------- |
-| Request Processor  | Yes, for low/steady traffic | Road coverage near demand                         | Request Queue, Load Balancer Gate | Throughput is overwhelmed by bursts or heavy work.                        |
-| Request Queue      | No, it delays work          | Overlapping Request Processor coverage            | Request Processor                 | Buffered traffic becomes backlog or overflow if no processor consumes it. |
-| Load Balancer Gate | No, it redirects work       | Healthy downstream coverage on at least one route | Request Processor, Request Queue  | Traffic is routed into weak lanes or distribution has no useful effect.   |
+| Component            | What it does in play                                                             | What it must communicate                             |
+| -------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| API Gateway          | Gives traffic an explicit controlled entry into the graph.                       | Every system starts with an ingress boundary.        |
+| Request Processor    | Claims compatible requests and spends work until they resolve or continue.       | Throughput must be on the route demand uses.         |
+| Request Queue        | Stores active requests only when a consumer can drain them.                      | Queues need consumers, and every buffer is finite.   |
+| Validation Gate      | Sends normal requests forward and malformed/poison requests to rejection routes. | Validate before expensive work.                      |
+| Cache Kiosk          | Resolves hits quickly and sends misses to real downstream work.                  | Caches help hot paths only with a miss strategy.     |
+| Load Balancer Gate   | Enables controlled fanout and chooses a healthy downstream branch.               | Distribution helps only when targets are healthy.    |
+| Observability Beacon | Reveals hidden traits, route risk, or missing dependency warnings.               | You cannot operate what you cannot see.              |
+| Durable Vault        | Accepts protected writes and produces integrity-sensitive outcomes.              | Durable state needs consistency and safe writes.     |
+| Dead Letter Trap     | Holds rejected or poison work away from the main path.                           | Unsafe work should be isolated, not retried blindly. |
 
 ## Build Order Logic
 
-The first slice should teach this order:
+The first graph slice should teach this order:
 
-1. Place processing capacity where demand travels.
-2. Add buffering when demand arrives faster than processors can handle.
-3. Add routing only after both possible destinations have enough health or coverage to receive traffic.
-
-Future architecture components should follow the same rule:
-
-| Future component       | Should appear after                            | Why                                                                            |
-| ---------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------ |
-| API / Ingress Gate     | Processor or Validation Gate                   | Accepting traffic before there is capacity creates leaks.                      |
-| Queue / Broker variant | Processor                                      | A queue without consumers is just stored pressure.                             |
-| Cache Kiosk            | Repeated traffic source and processor pressure | Caching only matters when repeated work is visible.                            |
-| Durable Vault / DB     | Protected write path                           | Storage should be introduced when state can be lost, duplicated, or corrupted. |
-| Observability Beacon   | Hidden or ambiguous threat                     | Visibility should answer uncertainty, not decorate the board.                  |
+1. Establish a valid route: Incident Portal, API Gateway, Request Processor, Service Core.
+2. Add buffering only when burst traffic appears and a processor can drain it.
+3. Add validation before malformed work reaches expensive components.
+4. Add cache only when repeated traffic and a miss path exist.
+5. Add fanout through Load Balancer Gate only when branches are healthy.
+6. Add observability when hidden traits or ambiguous route risk appears.
+7. Add durable state when writes can be duplicated, corrupted, or lost.
+8. Add dead-letter isolation when rejection or poison mechanics exist.
 
 ## Threat Coverage Matrix
 
-| Threat               | Primary answer             | Support answer                                | Failure if missing                                               |
-| -------------------- | -------------------------- | --------------------------------------------- | ---------------------------------------------------------------- |
-| Request Runner       | Request Processor          | Queue near processor if volume rises          | Normal traffic leaks through uncovered roads.                    |
-| Burst Swarm          | Request Queue              | Processor coverage around the buffer window   | Small enemies outrun single-target throughput.                   |
-| Heavy Payload        | Request Processor coverage | Load Balancer Gate when route pressure splits | Slow expensive work reaches the core with high leak damage.      |
-| Uneven lane pressure | Load Balancer Gate         | Coverage on both downstream lanes             | Routing moves traffic into weak coverage or does nothing useful. |
+| Threat trait      | Primary answer                     | Support answer                         | Failure if missing                                                  |
+| ----------------- | ---------------------------------- | -------------------------------------- | ------------------------------------------------------------------- |
+| `normal-request`  | API Gateway plus Request Processor | Service Core route preview             | Traffic reaches objective unresolved or no wave-start route exists. |
+| `burst`           | Request Queue                      | Processor consumer and warning metrics | Backlog overflows or processors cannot drain.                       |
+| `malformed`       | Validation Gate                    | Dead Letter Trap                       | Bad input wastes processor/cache/database capacity.                 |
+| `hot-key`         | Cache Kiosk                        | Processor miss path                    | Repeated work overwhelms normal throughput.                         |
+| `branch-pressure` | Load Balancer Gate                 | Healthy downstream branches            | Traffic concentrates on weak route.                                 |
+| `hidden`          | Observability Beacon               | Warning list and route preview         | Player cannot identify the actual risk before failure.              |
+| `duplicate-write` | Durable Vault                      | Validation and idempotent processing   | Data integrity damage or repeated side effects.                     |
+| `poison`          | Dead Letter Trap                   | Validation Gate or queue reject output | Unsafe work keeps circulating or leaks.                             |
 
 ## Visual Contract
 
-| Component          | Use                                                                         | Avoid                                      |
-| ------------------ | --------------------------------------------------------------------------- | ------------------------------------------ |
-| Request Processor  | Claim arcs, processing pulse, completion ack                                | Direct-attack rays or weapon language      |
-| Request Queue      | Amber queue slots, buffer pulse, missing-consumer warning, overflow warning | Damage flashes or direct-attack lines      |
-| Load Balancer Gate | Fork marker, route arrow, lane health cue                                   | Attack lines that hide why routing changed |
-
-## Connection Rules
-
-| Connection       | Meaning                                                              |
-| ---------------- | -------------------------------------------------------------------- |
-| Coverage overlap | Processor and Queue influence the same road segment.                 |
-| Buffer window    | Queue holds traffic for connected processors to consume.             |
-| Missing consumer | Queue has coverage but no overlapping processor to pull the work.    |
-| Route influence  | Load Balancer Gate changes fork choice based on downstream coverage. |
-| Weak coverage    | A road segment or route has too little useful capacity.              |
-| Overload warning | Queue capacity is full or pressure exceeds local defenses.           |
-
-## Expansion Slots
-
-Add new components only when a level has a threat that needs them.
-
-| Candidate            | Game verb  | Threat it should answer                                 | First useful level                |
-| -------------------- | ---------- | ------------------------------------------------------- | --------------------------------- |
-| Validation Gate      | Filter     | Malformed or poison traffic wasting processor capacity  | Validation Checkpoint             |
-| Cache Kiosk          | Accelerate | Repeated hot traffic overwhelming normal throughput     | Cache Kiosk                       |
-| Observability Beacon | Reveal     | Hidden traits, weak coverage, or route risk             | Any level that hides enemy intent |
-| Durable Vault        | Protect    | State corruption, duplicate writes, or storage pressure | Durable Vault                     |
+| Component            | Use                                                         | Avoid                                   |
+| -------------------- | ----------------------------------------------------------- | --------------------------------------- |
+| API Gateway          | Clear ingress building, entry port, outbound flow pulse     | Decorative frontend with no graph role  |
+| Request Processor    | Processing pulse, queue pull cue, completion ack            | Direct-attack rays or weapon language   |
+| Request Queue        | Amber slots, backlog count, consumer link highlight         | Damage flashes or kill effects          |
+| Validation Gate      | Split normal/reject ports, red reject path, safe-pass pulse | Hidden filtering with no route feedback |
+| Cache Kiosk          | Hit sparkle, miss edge highlight, stale warning             | Magic global speed buff                 |
+| Load Balancer Gate   | Branch arrows, route health highlights                      | Unrestricted spaghetti fanout           |
+| Observability Beacon | Insight pulses, hidden-trait reveal, warning focus          | Passive decoration                      |
+| Durable Vault        | Protected write lock, integrity meter, ack pulse            | Generic health tower                    |
+| Dead Letter Trap     | Quarantine slots, poison containment, reject edge highlight | Silent deletion                         |
 
 ## Authoring Checklist
 
 Before adding a component:
 
-- Name the threat it answers.
+- Name the threat trait or graph pressure it answers.
 - Name the player-visible verb.
-- Define the deterministic simulator behavior.
-- Define the visual effect without using generic attack language.
-- Add a HUD one-liner for game job and a separate software shadow.
+- Define ports, allowed upstream, and allowed downstream.
+- Define deterministic simulator behavior.
+- Define dependency, failure mode, and warning metric.
+- Define the visual effect without generic attack language.
+- Add a HUD one-liner and a separate software law.

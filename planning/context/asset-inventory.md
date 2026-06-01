@@ -6,7 +6,7 @@ Build custom animated pixel assets from scratch, but wire only the subset needed
 
 This file is the asset contract: names, purpose, animation needs, and roadmap scope.
 
-Keep the generated atlas and Aseprite pipeline aligned with the current tower-defense vocabulary. Each TD task should generate only the asset delta it needs; `TD005` is the main asset-heavy task.
+Keep the generated atlas and Aseprite pipeline aligned with the graph-first software-system vocabulary. Historical TD assets remain useful prototype evidence, but new roadmap work should generate only the graph asset delta it needs.
 
 ## Asset Rules
 
@@ -17,14 +17,18 @@ Keep the generated atlas and Aseprite pipeline aligned with the current tower-de
 - Manifest metadata should prove required asset IDs exist.
 - Do not commit review screenshots, GIFs, demo scenes, or temporary QA exports.
 - Assets should not depend on downloaded starter/vendor packs.
-- First TD assets prioritize readability over polish.
+- First graph assets prioritize readability over polish.
 
 ## Naming
 
 Use these IDs unless implementation finds a better local convention:
 
-- `map-*` for terrain, roads, build pads, portals, junctions, and core pieces.
-- `tower-*` for player-built components until the broader schema/asset migration renames the prefix.
+- `map-*` for terrain, portals, plazas, ambience, and historical/transitional road or pad pieces.
+- `graph-node-*` for graph node frames, selection states, and placement shells.
+- `graph-port-*` for input/output/support port dots and compatibility states.
+- `graph-edge-*` for directed request, support, invalid, and preview edges.
+- `component-*` for graph-first software component buildings.
+- `tower-*` only for historical TD prototype assets until runtime migration removes or aliases them.
 - `enemy-*` for attackers/incidents.
 - `effect-*` for processing, buffer, route, leak, warning, and reward feedback.
 - `effect-*` for single-use or short-lived feedback.
@@ -33,11 +37,40 @@ Use these IDs unless implementation finds a better local convention:
 
 Avoid adding generic placeholder IDs when a component, enemy, or meter already has a current runtime name.
 
-## First TD Slice Assets
+## Active Graph Slice Assets
 
-These assets are required for the corrected first playable.
+These assets are required for the graph-first direction.
+
+### Graph Board Assets
+
+| Asset id                 | Purpose                                      | Size target      | Animation                         |
+| ------------------------ | -------------------------------------------- | ---------------- | --------------------------------- |
+| `graph-node-*`           | Generic component node shells and states     | 2x2 or 2x3 tiles | idle, selected, active, saturated |
+| `graph-port-*`           | Input/output/support port dots               | 6-12 px          | hover, compatible, invalid pulse  |
+| `graph-edge-request`     | Directed request-flow edge                   | scalable line    | flowing pulse with arrowheads     |
+| `graph-edge-support`     | Directed or anchored support/telemetry edge  | scalable line    | softer support pulse              |
+| `graph-edge-invalid`     | Broken or incompatible edge warning          | scalable line    | red dashed warning blink          |
+| `graph-route-preview`    | Pre-wave route preview from portal to core   | scalable overlay | animated path sweep               |
+| `graph-warning-blocked`  | Hard-block warning marker for wave start     | 16x16 or 24x24   | urgent red alert blink            |
+| `graph-warning-risky`    | Non-blocking dependency or route risk marker | 16x16 or 24x24   | amber caution pulse               |
+| `map-incident-portal`    | Request/incidents entry point                | 2x2 tiles        | 4-frame opening pulse             |
+| `component-service-core` | Protected terminal objective                 | 2x2 or 3x3 tiles | 4-frame heartbeat / work state    |
+
+### Graph Component Assets
+
+| Asset id                      | Purpose                             | Size target | Animation                                          |
+| ----------------------------- | ----------------------------------- | ----------- | -------------------------------------------------- |
+| `component-api-gateway`       | Ingress and boundary component      | 2x2 tiles   | `idle`, `routing`, `blocked`; 3-5 frames each      |
+| `component-request-processor` | Core processing component           | 2x2 tiles   | `idle`, `processing`, `saturated`; 3-5 frames each |
+| `component-service-core`      | Protected Service Core graph target | 2x2 tiles   | `healthy`, `pressured`, `damaged`; 3-5 frames each |
+
+## Historical TD Slice Assets
+
+These assets document the corrected TD007 first playable and may remain as transitional runtime aliases. They are not required for the active graph-first playable except when a migration task explicitly aliases them.
 
 ### Map And Road Assets
+
+Historical/transitional: road and build-pad assets document the TD prototype and may be aliased during migration. They are not the active graph routing model.
 
 | Asset id                | Purpose                     | Size target       | Animation                       |
 | ----------------------- | --------------------------- | ----------------- | ------------------------------- |
@@ -53,6 +86,8 @@ These assets are required for the corrected first playable.
 | `map-placement-invalid` | Invalid placement feedback  | pad-sized overlay | 3-frame red shake               |
 
 ### Tower Assets
+
+Historical/transitional: `tower-*` assets represent TD prototype components. New graph work should prefer `component-*` IDs.
 
 | Asset id              | Purpose                            | Size target | Animation                                              |
 | --------------------- | ---------------------------------- | ----------- | ------------------------------------------------------ |
@@ -116,19 +151,21 @@ These generated ideas are available to runtime code while fuller bespoke art is 
 | `ui-icon-service-core-health`                | Service Core Health meter icon                    |
 | `ui-icon-pressure`                           | Pressure meter icon                               |
 
-New gameplay assets should use the TD names above.
+New graph gameplay assets should use the active graph/component names above. The TD names remain historical or transitional runtime aliases.
 
-## Soon-After Assets
+## Soon-After Graph Assets
 
-Add these after the first TD loop works:
+Add these after the first graph loop works:
 
-- `tower-validation-gate`
-- `tower-cache-kiosk`
-- `tower-observability`
-- `tower-dlq-station`
+- `component-validation-gate`
+- `component-cache-kiosk`
+- `component-observability-beacon`
+- `component-dead-letter-trap`
 - `enemy-malformed-glitch`
-- `enemy-replay-phantom`
-- `enemy-poison-payload`
+- `enemy-hot-key-rush`
+- `enemy-hidden-spike`
+- `enemy-duplicate-write`
+- `enemy-poison-job`
 - `effect-validation-reject`
 - `effect-cache-hit`
 - `effect-duplicate-neutralized`
@@ -139,13 +176,13 @@ Add these after the first TD loop works:
 
 Keep these as style and future-polish targets so Production Town feels inhabited rather than abstract:
 
-- Tiny operators for major tower families: processor artificer, queue keeper, load balancer marshal, validation scribe, cache runner, DB warden.
+- Tiny operators for major component families: processor artificer, queue keeper, load balancer marshal, validation scribe, cache runner, DB warden.
 - Low-contrast civic ambience: market banners, lantern strings, data fireflies, signal smoke, notice boards, bridge/canal props.
 - Crowd state sets: calm town, alarmed town, celebration, evacuation, queue line pressure.
-- Interaction feedback: slot hover, tower selected, command ping, affordable/unaffordable flash, upgrade applied, invalid action.
+- Interaction feedback: grid-cell hover, component selected, command ping, affordable/unaffordable flash, upgrade applied, invalid action.
 - Recap/transition effects: wave countdown, incident arrival, recap open, perfect wave, near-miss leak, system recovered.
 
-These assets should not block the first TD loop. They become wiring targets only when readability and play are already working.
+These assets should not block the first graph loop. They become wiring targets only when readability and play are already working.
 
 ## Deferred Assets
 
@@ -160,9 +197,9 @@ Delay until the gameplay needs them:
 
 ## Production Order
 
-1. Roads, Incident Portal, Service Core, and build pads.
-2. Request Processor, Request Runner, processor-complete/resolved/leak effects.
-3. Request Queue, Burst Swarm, queue/overflow effects, and coverage-link preview.
-4. Load Balancer Gate, road fork, Heavy Payload, route-split effects, route arrows, and weak-coverage warning.
-5. HUD icons, build buttons, wave preview, tooltip panel.
-6. Browser smoke assets and manifest coverage check.
+1. Graph board shells, Incident Portal, Service Core, port dots, and route preview.
+2. API Gateway, Request Processor, request-flow edge, request runner, processor-complete/resolved/leak effects.
+3. Invalid/support edges, blocked/risky warnings, and browser smoke manifest coverage.
+4. Request Queue, Burst Swarm, queue/overflow effects, and support-link preview.
+5. Load Balancer Gate, Heavy Payload, route-split effects, arrowheads, and risky-route warning.
+6. HUD icons, graph build controls, wave preview, tooltip panel.

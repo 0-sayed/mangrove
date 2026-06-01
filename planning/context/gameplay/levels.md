@@ -1,76 +1,65 @@
 # Level Roadmap
 
-Levels teach software engineering through repeated tower-defense laws. Each level should introduce one new pressure, give the player a fair answer, then remix that answer later.
+Levels teach software engineering through graph scenarios. Each level should introduce one new pressure, give the player a fair graph answer, then remix that answer later.
 
-## Current First Playable
+## Graph-Native Level Ladder
 
-### Level 1: Traffic Surge At The Gate
+| Level | Scenario              | New pressure                                          | New answer                                         | Required graph idea                             | Software law                                         |
+| ----: | --------------------- | ----------------------------------------------------- | -------------------------------------------------- | ----------------------------------------------- | ---------------------------------------------------- |
+|     1 | First Request Path    | Missing route and basic request load                  | API Gateway, Request Processor, Service Core route | Valid entry-to-core path                        | Systems need explicit request paths.                 |
+|     2 | Burst Buffer          | Many requests arrive faster than one processor drains | Request Queue                                      | Queue with reachable consumer                   | Queues smooth bursts only when consumers drain them. |
+|     3 | Boundary Check        | Malformed traffic wastes downstream work              | Validation Gate                                    | Boundary before costly components, reject route | Validate at boundaries before expensive work.        |
+|     4 | Hot Path              | Repeated requests overload normal processing          | Cache Kiosk                                        | Hit path plus miss path                         | Caches protect hot paths but need miss handling.     |
+|     5 | Routing Pressure      | One route saturates while another has capacity        | Load Balancer Gate                                 | Controlled fanout to healthy branches           | Distribution helps only when targets are healthy.    |
+|     6 | Visibility Gap        | Hidden traits or weak routes are unclear              | Observability Beacon                               | Support/telemetry edge and warning reveal       | You cannot operate what you cannot see.              |
+|     7 | Durable State         | Writes can duplicate, corrupt, or arrive unsafe       | Durable Vault                                      | Protected write path                            | Durable state needs consistency and safe writes.     |
+|     8 | Unsafe Work Isolation | Poison or rejected work should not reenter main flow  | Dead Letter Trap                                   | Quarantine path from `reject.out`               | Unsafe work should be isolated, not retried blindly. |
 
-Runtime id: `traffic-surge-at-the-gate`
+## Current First Playable Target
+
+### Level 1: First Request Path
+
+Runtime id target: `first-request-path`
 
 Purpose:
 
-- Prove the game reads as tower defense.
-- Teach throughput, buffering, and distribution through visible pressure.
-- Keep backend concepts as mechanic shadows, not as a literal pipeline board.
+- Prove the game reads as a playable software-system graph.
+- Teach valid route, basic processing, visible request traversal, and failure from missing architecture.
+- Establish camera navigation, grid placement, ports, directed edges, route preview, and warnings.
 
-Map:
+Minimum authored graph:
 
-| Element           | Runtime id                      | Purpose                                          |
-| ----------------- | ------------------------------- | ------------------------------------------------ |
-| Map               | `map-traffic-surge-at-the-gate` | 16 by 10 battlefield                             |
-| Incident Portal   | `incident-portal-1`             | Enemy spawn point                                |
-| Service Core      | `service-core`                  | Protected objective                              |
-| Main road         | `road-main`                     | Primary route from portal to core                |
-| Relief road       | `road-relief`                   | Alternate route for fork pressure                |
-| Processor pad     | `pad-processor-a`               | Early build choice near first bend               |
-| Queue pad         | `pad-queue-a`                   | Buffer synergy overlapping processor coverage    |
-| Load balancer pad | `pad-load-balancer-a`           | Fork/routing decision point                      |
-| Service core pad  | `pad-service-core-a`            | Late defense choice near the protected objective |
+| Element           | Runtime id target     | Purpose                                         |
+| ----------------- | --------------------- | ----------------------------------------------- |
+| Incident Portal   | `incident-portal-1`   | Emits incoming request pressure.                |
+| API Gateway       | `api-gateway-1`       | First player-facing ingress boundary.           |
+| Request Processor | `request-processor-1` | Resolves normal requests through work capacity. |
+| Service Core      | `service-core`        | Protected objective.                            |
+
+Minimum valid route:
+
+`Incident Portal -> API Gateway -> Request Processor -> Service Core`
 
 Starting state:
 
-| Meter               | Value |
-| ------------------- | ----: |
-| Service Core Health |    20 |
-| Build Budget        |    60 |
-| Pressure            |     0 |
-
-Geometry:
-
-| Runtime id            | Position or length |
-| --------------------- | ------------------ |
-| `incident-portal-1`   | `(0, 5)`           |
-| `service-core`        | `(15, 6)`          |
-| `road-main`           | length `17.07`     |
-| `road-relief`         | length `16.6`      |
-| `pad-processor-a`     | `(4, 2)`           |
-| `pad-queue-a`         | `(5, 4)`           |
-| `pad-load-balancer-a` | `(8, 5)`           |
-| `pad-service-core-a`  | `(13, 4)`          |
-
-All first-slice pads currently allow `processor`, `queue`, and `load-balancer` so the level can test flexible tower-defense decisions before pad restrictions harden.
+| Meter               |                                    Target |
+| ------------------- | ----------------------------------------: |
+| Service Core Health |                                        20 |
+| Build Budget        | Enough to place required first components |
+| Pressure            |                                         0 |
 
 Learning arc:
 
-| Wave        | Unlock/pressure                             | Intended player realization                                       |
-| ----------- | ------------------------------------------- | ----------------------------------------------------------------- |
-| Normal Flow | Request Processor against basic traffic     | Processing capacity resolves normal demand.                       |
-| Burst Surge | Request Queue against swarm pressure        | Buffers buy time only when connected processors consume the work. |
-| Hot Shard   | Load Balancer Gate and relief-lane pressure | Distribution helps only with healthy downstream capacity.         |
-
-## Near-Term Level Candidates
-
-| Level                 | New pressure                                   | New answer                  | Software law                                               |
-| --------------------- | ---------------------------------------------- | --------------------------- | ---------------------------------------------------------- |
-| Validation Checkpoint | Malformed traffic wastes capacity              | Validation Gate             | Validate at boundaries before expensive work.              |
-| Cache Kiosk           | Repeated hot traffic overloads processors      | Cache Kiosk                 | Caches protect hot paths but introduce freshness risk.     |
-| Durable Vault         | State pressure threatens a secondary objective | Durable Vault / constraints | Durable state needs consistency and protected write paths. |
+| Wave        | Unlock/pressure             | Intended player realization                             |
+| ----------- | --------------------------- | ------------------------------------------------------- |
+| Route Check | Missing or incomplete route | The system cannot run until the graph has a valid path. |
+| Basic Load  | Request Runner traffic      | Processing capacity must be reachable on the path.      |
+| Small Burst | Burst pressure              | A queue helps only with a reachable processor consumer. |
 
 ## Campaign Rules
 
-- A level is ready for the roadmap only when it has a named threat, a named component answer, and a post-wave law.
-- A level is ready for implementation only when new or changed behavior is captured in `mechanics-contract.md`.
+- A level is ready for the roadmap only when it has a named threat trait, named component answer, required graph shape, warning metric, and post-wave law.
+- A level is ready for implementation only when new or changed behavior is captured in `graph-contract.md` and `mechanics-contract.md`.
 - Do not add framework branding as combat before it has a mechanic.
 - Avoid more than one new component family per level unless the level is explicitly a recap/remix.
 - Reuse old laws under new pressure so the game feels cumulative instead of like isolated lessons.
