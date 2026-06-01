@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   advanceRun,
   applyRunCommand,
-  createBuildProcessorCommand,
   createInitialRun,
   createStartNextWaveCommand,
   getRunControls,
@@ -12,6 +11,13 @@ import {
   toRunSnapshot
 } from "@app/run-controller";
 import type { GameRun } from "@app/run-controller";
+import type { Command } from "@content/schemas";
+
+const buildProcessorCommand: Command = {
+  type: "BuildTower",
+  towerId: "request-processor",
+  padId: "pad-processor-a"
+};
 
 function advanceUntil(run: GameRun, phase: GameRun["game"]["phase"]): GameRun {
   let current = run;
@@ -38,19 +44,21 @@ describe("run controller", () => {
     });
     expect(controls).toMatchObject({
       phaseLabel: "Build",
-      activeWaveLabel: "Awaiting wave",
+      activeWaveLabel: "Awaiting traffic",
       nextWaveId: "wave-normal-flow",
       nextWaveLabel: "Normal Flow",
       canStartNextWave: true,
-      canBuildProcessor: true,
-      processorCost: 30,
       isAutoAdvancing: false
     });
   });
 
   it("reports defeat controls when the service core reaches zero health", () => {
     const initial = createInitialRun(12345);
-    const { activeWaveId: _activeWaveId, activeWaveStartedTick: _activeWaveStartedTick, ...game } = initial.game;
+    const {
+      activeWaveId: _activeWaveId,
+      activeWaveStartedTick: _activeWaveStartedTick,
+      ...game
+    } = initial.game;
     void _activeWaveId;
     void _activeWaveStartedTick;
     const controls = getRunControls({
@@ -63,19 +71,13 @@ describe("run controller", () => {
       phaseLabel: "Defeat",
       activeWaveLabel: "Core failed",
       canStartNextWave: false,
-      canBuildProcessor: false,
       isAutoAdvancing: false
     });
   });
 
-  it("creates TD build and start-wave commands", () => {
+  it("creates TD start-wave commands", () => {
     const controls = getRunControls(createInitialRun(12345).game);
 
-    expect(createBuildProcessorCommand()).toEqual({
-      type: "BuildTower",
-      towerId: "request-processor",
-      padId: "pad-processor-a"
-    });
     expect(createStartNextWaveCommand(controls)).toEqual({
       type: "StartWave",
       waveId: "wave-normal-flow"
@@ -86,7 +88,7 @@ describe("run controller", () => {
     const initial = createInitialRun(12345);
     const started = advanceRun(
       queueRunCommand(
-        queueRunCommand(initial, createBuildProcessorCommand()),
+        queueRunCommand(initial, buildProcessorCommand),
         createStartNextWaveCommand(getRunControls(initial.game))
       )
     );
@@ -107,7 +109,7 @@ describe("run controller", () => {
 
   it("restarts the level from the initial authored state", () => {
     const started = applyRunCommand(
-      applyRunCommand(createInitialRun(12345), createBuildProcessorCommand()),
+      applyRunCommand(createInitialRun(12345), buildProcessorCommand),
       { type: "StartWave", waveId: "wave-normal-flow" }
     );
     const advanced = advanceRun(started, 5);
@@ -122,26 +124,6 @@ describe("run controller", () => {
     });
     expect(restarted.pendingCommands).toEqual([]);
     expect(restarted.game.seed).toBe(12345);
-  });
-
-  it("allows processor builds from recap and wave controls", () => {
-    const initial = createInitialRun(12345);
-
-    expect(
-      getRunControls({
-        ...initial.game,
-        phase: "recap",
-        completedWaveIds: ["wave-normal-flow"]
-      }).canBuildProcessor
-    ).toBe(true);
-    expect(
-      getRunControls({
-        ...initial.game,
-        phase: "wave",
-        activeWaveId: "wave-normal-flow",
-        activeWaveStartedTick: 0
-      }).canBuildProcessor
-    ).toBe(true);
   });
 
   it("reports auto-advance only while an authored wave is running", () => {

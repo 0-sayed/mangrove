@@ -250,6 +250,18 @@ test("renders the playable shell and accepts browser battlefield input", async (
   await page.clock.install();
   await page.goto("/");
   await expect(page.getByLabel("Battlefield HUD")).toBeVisible();
+  await expect(page.getByLabel("Core meters")).toContainText("Service Core Health");
+  await expect(page.getByLabel("Core meters")).toContainText("Build Budget");
+  await expect(page.getByLabel("Core meters")).toContainText("Pressure");
+  await expect(page.getByLabel("Next wave preview")).toContainText("Normal Flow");
+  await expect(page.getByLabel("Component catalog")).toBeVisible();
+  await expect(page.getByLabel("Buildable components")).toContainText("Processor");
+  await expect(page.getByLabel("Buildable components")).toContainText("Queue");
+  await expect(page.getByLabel("Buildable components")).toContainText("Balancer");
+  await expect(page.getByText("Start Normal Flow")).toHaveCount(0);
+  await expect(page.getByText("No Wave Available")).toHaveCount(0);
+  await expect(page.getByText("Prepare")).toHaveCount(0);
+  await expect(page.getByText("Processors", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Mangrove")).toHaveCount(0);
   const gameCanvas = page.getByTestId("game-canvas");
   await expect(gameCanvas).toBeVisible();
@@ -276,10 +288,7 @@ test("renders the playable shell and accepts browser battlefield input", async (
   await expect(page.getByLabel("Development diagnostics")).toHaveCount(0);
   await expect(page.getByLabel("Current objective")).toContainText("Protect Service Core");
   await expect(page.getByText("Trace the route")).toHaveCount(0);
-  await expect(page.getByLabel("Build Budget")).toHaveAttribute(
-    "data-tooltip",
-    /spent on towers/i
-  );
+  await expect(page.getByLabel("Build Budget")).toHaveAttribute("data-tooltip", /spent on towers/i);
   await page.getByLabel("Build Budget").hover();
   await expect(page.getByLabel("Build Budget")).not.toHaveAttribute("title");
   await expect
@@ -327,10 +336,16 @@ test("renders the playable shell and accepts browser battlefield input", async (
   }
 
   await expect(page.getByLabel("Component catalog")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Choose Request Processor (30)" })).toBeEnabled();
-  await expect(page.getByRole("button", { name: "Choose Request Queue (25)" })).toBeEnabled();
-  await expect(page.getByRole("button", { name: "Choose Load Balancer Gate (35)" })).toBeEnabled();
-  await page.getByRole("button", { name: "Choose Request Processor (30)" }).click();
+  await expect(
+    page.getByRole("button", { name: "Choose Request Processor for 30 budget" })
+  ).toBeEnabled();
+  await expect(
+    page.getByRole("button", { name: "Choose Request Queue for 25 budget" })
+  ).toBeEnabled();
+  await expect(
+    page.getByRole("button", { name: "Choose Load Balancer Gate for 35 budget" })
+  ).toBeEnabled();
+  await page.getByRole("button", { name: "Choose Request Processor for 30 budget" }).click();
   await expect(page.getByLabel("Selected component info")).toContainText("Request Processor");
 
   await page.mouse.click(
@@ -352,9 +367,11 @@ test("renders the playable shell and accepts browser battlefield input", async (
       }
     )
     .toBeGreaterThan(120);
-  await expect(page.getByRole("button", { name: "Choose Request Processor (30)" })).toBeEnabled();
+  await expect(
+    page.getByRole("button", { name: "Choose Request Processor for 30 budget" })
+  ).toBeEnabled();
 
-  await expect(page.getByRole("button", { name: "Start Normal Flow" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Begin Normal Flow" })).toBeEnabled();
   const combatPixelsBeforeWave = await captureCanvasRegion(battlefieldCanvas, COMBAT_SIGNAL_REGION);
 
   await page.keyboard.press("Space");
@@ -385,7 +402,7 @@ test("renders the playable shell and accepts browser battlefield input", async (
   await expect(page.getByLabel("Run phase")).toContainText("Recap", {
     timeout: 5_000
   });
-  await expect(page.getByRole("button", { name: "Start Burst Surge" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Begin Burst Surge" })).toBeEnabled();
   await expect(page.getByText("Build defenses before Flood Wave")).toHaveCount(0);
   expect(consoleErrors).toEqual([]);
 });

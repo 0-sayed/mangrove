@@ -8,20 +8,20 @@ Runtime source for the current slice:
 
 ## First-Slice Enemies
 
-| Enemy | Id | Health | Speed | Leak damage | Reward | Traits | Debut |
-| --- | --- | ---: | ---: | ---: | ---: | --- | --- |
-| Request Runner | `request-runner` | 3 | 0.25 | 1 | 2 | `normal-request` | Normal Flow |
-| Burst Swarm | `burst-swarm` | 1 | 0.32 | 1 | 1 | `burst-traffic`, `swarm` | Burst Surge |
-| Heavy Payload | `heavy-payload` | 8 | 0.14 | 3 | 5 | `large-job`, `heavy` | Hot Shard |
+| Enemy          | Id               | Health | Speed | Leak damage | Reward | Traits                   | Debut       |
+| -------------- | ---------------- | -----: | ----: | ----------: | -----: | ------------------------ | ----------- |
+| Request Runner | `request-runner` |      3 |  0.25 |           1 |      2 | `normal-request`         | Normal Flow |
+| Burst Swarm    | `burst-swarm`    |      1 |  0.32 |           1 |      1 | `burst-traffic`, `swarm` | Burst Surge |
+| Heavy Payload  | `heavy-payload`  |      8 |  0.14 |           3 |      5 | `large-job`, `heavy`     | Hot Shard   |
 
 ## Threat Roles
 
-| Threat | Pressure shape | What it punishes | Expected answer | Software lesson |
-| --- | --- | --- | --- | --- |
-| Request Runner | Basic steady traffic | No processor near the road | Request Processor | Throughput needs capacity close to demand. |
-| Burst Swarm | Many fast, low-health enemies | Single-target processing without buffer time | Request Queue connected to nearby Processor | A queue smooths bursts only when consumers can pull from it. |
-| Heavy Payload | Few slow, high-health enemies | Weak sustained processing and late reactions | Processor coverage before the core | Expensive work needs enough service capacity. |
-| Relief-lane pressure | Traffic appears on `road-relief` | One-lane defenses and blind routing | Load Balancer Gate plus downstream coverage | Balancing only works if targets are healthy. |
+| Threat               | Pressure shape                   | What it punishes                             | Expected answer                             | Software lesson                                              |
+| -------------------- | -------------------------------- | -------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------ |
+| Request Runner       | Basic steady traffic             | No processor near the road                   | Request Processor                           | Throughput needs capacity close to demand.                   |
+| Burst Swarm          | Many fast, low-health enemies    | Single-target processing without buffer time | Request Queue connected to nearby Processor | A queue smooths bursts only when consumers can pull from it. |
+| Heavy Payload        | Few slow, high-health enemies    | Weak sustained processing and late reactions | Processor coverage before the core          | Expensive work needs enough service capacity.                |
+| Relief-lane pressure | Traffic appears on `road-relief` | One-lane defenses and blind routing          | Load Balancer Gate plus downstream coverage | Balancing only works if targets are healthy.                 |
 
 ## Threat Design Rules
 
@@ -34,22 +34,22 @@ Runtime source for the current slice:
 
 ## Asset Targets
 
-| Threat | Runtime asset target |
-| --- | --- |
+| Threat         | Runtime asset target   |
+| -------------- | ---------------------- |
 | Request Runner | `enemy-request-runner` |
-| Burst Swarm | `enemy-burst-swarm` |
-| Heavy Payload | `enemy-heavy-payload` |
+| Burst Swarm    | `enemy-burst-swarm`    |
+| Heavy Payload  | `enemy-heavy-payload`  |
 
 Resolved, leak, and health-loss effects should stay readable separately from enemy sprites.
 
 ## Future Threat Ideas
 
-| Threat | Battlefield behavior | Component answer | Software concept |
-| --- | --- | --- | --- |
-| Malformed Glitch | Looks like normal traffic but wastes processing unless filtered | Validation Gate | Input validation at boundaries |
-| Duplicate Request | Splits into duplicate enemies unless neutralized | Idempotency Guard | Idempotent writes and request keys |
-| Poison Job | Cannot be processed safely by normal processors | Dead Letter Trap | Isolation and dead-letter queues |
-| Hidden Spike | Conceals count or trait until near the core | Observability Beacon | Telemetry and early warning |
-| Hot Key Rush | Repeated same-pattern enemies arrive in clusters | Cache Kiosk | Cache hot paths, watch staleness |
+| Threat            | Battlefield behavior                                            | Component answer     | Software concept                   |
+| ----------------- | --------------------------------------------------------------- | -------------------- | ---------------------------------- |
+| Malformed Glitch  | Looks like normal traffic but wastes processing unless filtered | Validation Gate      | Input validation at boundaries     |
+| Duplicate Request | Splits into duplicate enemies unless neutralized                | Idempotency Guard    | Idempotent writes and request keys |
+| Poison Job        | Cannot be processed safely by normal processors                 | Dead Letter Trap     | Isolation and dead-letter queues   |
+| Hidden Spike      | Conceals count or trait until near the core                     | Observability Beacon | Telemetry and early warning        |
+| Hot Key Rush      | Repeated same-pattern enemies arrive in clusters                | Cache Kiosk          | Cache hot paths, watch staleness   |
 
 Future threats should be promoted only when their counter creates a visible, testable mechanic.

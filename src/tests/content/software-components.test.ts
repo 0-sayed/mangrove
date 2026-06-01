@@ -35,7 +35,8 @@ describe("software component catalog", () => {
       displayName: "Request Processor",
       softwareConcept: "Processor pool / request processor",
       gameVerb: "process",
-      visualMethod: "Request-to-processor claim arc, processing pulse, completion ack. No weapon-style ray."
+      visualMethod:
+        "Request-to-processor claim arc, processing pulse, completion ack. No weapon-style ray."
     });
   });
 

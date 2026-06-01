@@ -4,7 +4,9 @@ import { ErrorBoundary } from "@app/ErrorBoundary";
 import { GameOverScreen } from "@app/GameOverScreen";
 import { Hud } from "@app/Hud";
 import { useGameRun } from "@app/useGameRun";
+import { wavePreviewForSnapshot } from "@app/wave-preview";
 import {
+  trafficSurgeEnemyDefs,
   trafficSurgeLevel,
   trafficSurgeMap,
   trafficSurgeTowerDefs
@@ -12,13 +14,15 @@ import {
 import { GameCanvas } from "@game/GameCanvas";
 
 export function App() {
-  const { snapshot, recentEvents, controls, runSpeed, sendCommand, restartLevel, setRunSpeed } = useGameRun();
+  const { snapshot, recentEvents, controls, runSpeed, sendCommand, restartLevel, setRunSpeed } =
+    useGameRun();
   const buildMenu = buildPadMenuForSnapshot(
     trafficSurgeLevel,
     trafficSurgeMap,
     trafficSurgeTowerDefs,
     snapshot
   );
+  const wavePreview = wavePreviewForSnapshot(snapshot, trafficSurgeEnemyDefs);
 
   return (
     <ErrorBoundary>
@@ -27,6 +31,7 @@ export function App() {
           snapshot={snapshot}
           controls={controls}
           runSpeed={runSpeed}
+          wavePreview={wavePreview}
           buildMenu={buildMenu}
           onCommand={sendCommand}
           onRestartLevel={restartLevel}
@@ -41,11 +46,7 @@ export function App() {
           onCommand={sendCommand}
         />
         {snapshot.phase === "defeat" ? (
-          <GameOverScreen
-            snapshot={snapshot}
-            controls={controls}
-            onRestartLevel={restartLevel}
-          />
+          <GameOverScreen snapshot={snapshot} controls={controls} onRestartLevel={restartLevel} />
         ) : null}
         <DiagnosticsPanel snapshot={snapshot} />
       </main>

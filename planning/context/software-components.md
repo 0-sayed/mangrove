@@ -18,11 +18,11 @@ Exact behavior and interaction rules live in `planning/context/gameplay/mechanic
 
 ## First-Slice Components
 
-| Component          | Software concept                | Game verb | Behavior                                                                               | Visual method                                                                        |
-| ------------------ | ------------------------------- | --------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Component          | Software concept                   | Game verb | Behavior                                                                               | Visual method                                                                         |
+| ------------------ | ---------------------------------- | --------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | Request Processor  | Processor pool / request processor | Process   | Claims one request in range, spends capacity, completes it when enough work is applied | Request-to-processor claim arc, processing pulse, completion ack; no weapon-style ray |
-| Request Queue      | Job queue / buffer                 | Buffer    | Buffers up to 3 connected requests so processors can consume queued work              | Amber queue slots and buffer pulse; no direct-attack line |
-| Load Balancer Gate | Load balancer / routing policy  | Route     | Moves eligible requests at a fork toward healthier downstream capacity                 | Lane arrow and route split marker; no tower-to-road attack line |
+| Request Queue      | Job queue / buffer                 | Buffer    | Buffers up to 3 connected requests so processors can consume queued work               | Amber queue slots and buffer pulse; no direct-attack line                             |
+| Load Balancer Gate | Load balancer / routing policy     | Route     | Moves eligible requests at a fork toward healthier downstream capacity                 | Lane arrow and route split marker; no tower-to-road attack line                       |
 
 ## Catalog Rules
 

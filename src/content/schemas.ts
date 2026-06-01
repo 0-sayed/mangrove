@@ -5,15 +5,34 @@ const IdSchema = Type.String({ minLength: 1 });
 const NonNegativeNumberSchema = Type.Number({ minimum: 0 });
 const PositiveNumberSchema = Type.Number({ exclusiveMinimum: 0 });
 const PositiveIntegerSchema = Type.Integer({ minimum: 1 });
-const GridPointSchema = Type.Object({ x: Type.Number(), y: Type.Number() }, { additionalProperties: false });
+const GridPointSchema = Type.Object(
+  { x: Type.Number(), y: Type.Number() },
+  { additionalProperties: false }
+);
 
-const TowerKindSchema = Type.Union([Type.Literal("processor"), Type.Literal("queue"), Type.Literal("load-balancer")]);
+const TowerKindSchema = Type.Union([
+  Type.Literal("processor"),
+  Type.Literal("queue"),
+  Type.Literal("load-balancer")
+]);
 
-const EnemyKindSchema = Type.Union([Type.Literal("request-runner"), Type.Literal("burst-swarm"), Type.Literal("heavy-payload")]);
+const EnemyKindSchema = Type.Union([
+  Type.Literal("request-runner"),
+  Type.Literal("burst-swarm"),
+  Type.Literal("heavy-payload")
+]);
 
-const PressureLevelSchema = Type.Union([Type.Literal("low"), Type.Literal("medium"), Type.Literal("high")]);
+const PressureLevelSchema = Type.Union([
+  Type.Literal("low"),
+  Type.Literal("medium"),
+  Type.Literal("high")
+]);
 
-const TargetTagSchema = Type.Union([Type.Literal("ground"), Type.Literal("swarm"), Type.Literal("heavy")]);
+const TargetTagSchema = Type.Union([
+  Type.Literal("ground"),
+  Type.Literal("swarm"),
+  Type.Literal("heavy")
+]);
 
 const TowerRoleSchema = Type.Union([
   Type.Literal("processing"),
@@ -50,12 +69,18 @@ const BuildPadDefSchema = Type.Object(
   { additionalProperties: false }
 );
 
-const MapPointSchema = Type.Object({ id: IdSchema, x: Type.Number(), y: Type.Number() }, { additionalProperties: false });
+const MapPointSchema = Type.Object(
+  { id: IdSchema, x: Type.Number(), y: Type.Number() },
+  { additionalProperties: false }
+);
 
 const MapDefSchema = Type.Object(
   {
     id: IdSchema,
-    size: Type.Object({ width: PositiveNumberSchema, height: PositiveNumberSchema }, { additionalProperties: false }),
+    size: Type.Object(
+      { width: PositiveNumberSchema, height: PositiveNumberSchema },
+      { additionalProperties: false }
+    ),
     paths: Type.Array(PathDefSchema, { minItems: 1 }),
     buildPads: Type.Array(BuildPadDefSchema),
     portals: Type.Array(MapPointSchema, { minItems: 1 }),
@@ -184,20 +209,47 @@ const LevelConfigSchema = Type.Object(
 );
 
 const CommandSchema = Type.Union([
-  Type.Object({ type: Type.Literal("StartWave"), waveId: IdSchema }, { additionalProperties: false }),
-  Type.Object({ type: Type.Literal("BuildTower"), towerId: IdSchema, padId: IdSchema }, { additionalProperties: false }),
-  Type.Object({ type: Type.Literal("SellTower"), towerInstanceId: IdSchema }, { additionalProperties: false }),
-  Type.Object({ type: Type.Literal("SetBuildIntent"), towerId: IdSchema }, { additionalProperties: false }),
+  Type.Object(
+    { type: Type.Literal("StartWave"), waveId: IdSchema },
+    { additionalProperties: false }
+  ),
+  Type.Object(
+    { type: Type.Literal("BuildTower"), towerId: IdSchema, padId: IdSchema },
+    { additionalProperties: false }
+  ),
+  Type.Object(
+    { type: Type.Literal("SellTower"), towerInstanceId: IdSchema },
+    { additionalProperties: false }
+  ),
+  Type.Object(
+    { type: Type.Literal("SetBuildIntent"), towerId: IdSchema },
+    { additionalProperties: false }
+  ),
   Type.Object({ type: Type.Literal("ClearBuildIntent") }, { additionalProperties: false }),
-  Type.Object({ type: Type.Literal("SelectEntity"), entityId: IdSchema }, { additionalProperties: false }),
+  Type.Object(
+    { type: Type.Literal("SelectEntity"), entityId: IdSchema },
+    { additionalProperties: false }
+  ),
   Type.Object({ type: Type.Literal("ClearSelection") }, { additionalProperties: false }),
-  Type.Object({ type: Type.Literal("SetHover"), entityId: IdSchema }, { additionalProperties: false }),
+  Type.Object(
+    { type: Type.Literal("SetHover"), entityId: IdSchema },
+    { additionalProperties: false }
+  ),
   Type.Object({ type: Type.Literal("ClearHover") }, { additionalProperties: false })
 ]);
 
-const BuildIntentSchema = Type.Object({ towerId: Type.Optional(IdSchema) }, { additionalProperties: false });
-const SelectionStateSchema = Type.Object({ entityId: Type.Optional(IdSchema) }, { additionalProperties: false });
-const HoverStateSchema = Type.Object({ entityId: Type.Optional(IdSchema) }, { additionalProperties: false });
+const BuildIntentSchema = Type.Object(
+  { towerId: Type.Optional(IdSchema) },
+  { additionalProperties: false }
+);
+const SelectionStateSchema = Type.Object(
+  { entityId: Type.Optional(IdSchema) },
+  { additionalProperties: false }
+);
+const HoverStateSchema = Type.Object(
+  { entityId: Type.Optional(IdSchema) },
+  { additionalProperties: false }
+);
 
 const RangePreviewSchema = Type.Object(
   { towerId: IdSchema, padId: IdSchema, radius: NonNegativeNumberSchema },
@@ -284,11 +336,21 @@ const SimSnapshotSchema = Type.Object(
 
 const SimEventSchema = Type.Union([
   Type.Object(
-    { tick: Type.Integer({ minimum: 0 }), type: Type.Literal("command.received"), commandType: Type.String({ minLength: 1 }) },
+    {
+      tick: Type.Integer({ minimum: 0 }),
+      type: Type.Literal("command.received"),
+      commandType: Type.String({ minLength: 1 })
+    },
     { additionalProperties: false }
   ),
-  Type.Object({ tick: Type.Integer({ minimum: 0 }), type: Type.Literal("wave.started"), waveId: IdSchema }, { additionalProperties: false }),
-  Type.Object({ tick: Type.Integer({ minimum: 0 }), type: Type.Literal("wave.ended"), waveId: IdSchema }, { additionalProperties: false }),
+  Type.Object(
+    { tick: Type.Integer({ minimum: 0 }), type: Type.Literal("wave.started"), waveId: IdSchema },
+    { additionalProperties: false }
+  ),
+  Type.Object(
+    { tick: Type.Integer({ minimum: 0 }), type: Type.Literal("wave.ended"), waveId: IdSchema },
+    { additionalProperties: false }
+  ),
   Type.Object(
     {
       tick: Type.Integer({ minimum: 0 }),
@@ -343,12 +405,12 @@ const SimEventSchema = Type.Union([
   Type.Object(
     {
       tick: Type.Integer({ minimum: 0 }),
-	      type: Type.Literal("request.queued"),
-	      towerInstanceId: IdSchema,
-	      enemyInstanceId: IdSchema,
-	      capacity: PositiveIntegerSchema,
-	      pathId: Type.Optional(IdSchema),
-	      progress: Type.Optional(Type.Number({ minimum: 0 }))
+      type: Type.Literal("request.queued"),
+      towerInstanceId: IdSchema,
+      enemyInstanceId: IdSchema,
+      capacity: PositiveIntegerSchema,
+      pathId: Type.Optional(IdSchema),
+      progress: Type.Optional(Type.Number({ minimum: 0 }))
     },
     { additionalProperties: false }
   ),
@@ -367,7 +429,12 @@ const SimEventSchema = Type.Union([
     { additionalProperties: false }
   ),
   Type.Object(
-    { tick: Type.Integer({ minimum: 0 }), type: Type.Literal("tower.built"), towerId: IdSchema, padId: IdSchema },
+    {
+      tick: Type.Integer({ minimum: 0 }),
+      type: Type.Literal("tower.built"),
+      towerId: IdSchema,
+      padId: IdSchema
+    },
     { additionalProperties: false }
   ),
   Type.Object(
@@ -382,15 +449,27 @@ const SimEventSchema = Type.Union([
     { additionalProperties: false }
   ),
   Type.Object(
-    { tick: Type.Integer({ minimum: 0 }), type: Type.Literal("build-intent.changed"), towerId: Type.Optional(IdSchema) },
+    {
+      tick: Type.Integer({ minimum: 0 }),
+      type: Type.Literal("build-intent.changed"),
+      towerId: Type.Optional(IdSchema)
+    },
     { additionalProperties: false }
   ),
   Type.Object(
-    { tick: Type.Integer({ minimum: 0 }), type: Type.Literal("selection.changed"), entityId: Type.Optional(IdSchema) },
+    {
+      tick: Type.Integer({ minimum: 0 }),
+      type: Type.Literal("selection.changed"),
+      entityId: Type.Optional(IdSchema)
+    },
     { additionalProperties: false }
   ),
   Type.Object(
-    { tick: Type.Integer({ minimum: 0 }), type: Type.Literal("hover.changed"), entityId: Type.Optional(IdSchema) },
+    {
+      tick: Type.Integer({ minimum: 0 }),
+      type: Type.Literal("hover.changed"),
+      entityId: Type.Optional(IdSchema)
+    },
     { additionalProperties: false }
   )
 ]);
@@ -445,7 +524,8 @@ export const validateBuildIntent = createValidator<BuildIntent>(BuildIntentSchem
 export const validateSelectionState = createValidator<SelectionState>(SelectionStateSchema);
 export const validateHoverState = createValidator<HoverState>(HoverStateSchema);
 export const validateRangePreview = createValidator<RangePreview>(RangePreviewSchema);
-export const validateConnectionPreview = createValidator<ConnectionPreview>(ConnectionPreviewSchema);
+export const validateConnectionPreview =
+  createValidator<ConnectionPreview>(ConnectionPreviewSchema);
 export const validateWavePreview = createValidator<WavePreview>(WavePreviewSchema);
 export const validateSimSnapshot = createValidator<SimSnapshot>(SimSnapshotSchema);
 export const validateSimEvent = createValidator<SimEvent>(SimEventSchema);

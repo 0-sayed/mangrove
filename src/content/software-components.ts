@@ -38,7 +38,8 @@ export const softwareComponentCatalog: SoftwareComponentCatalog = {
       gameVerb: "process",
       behavior:
         "A processor claims one request inside range, spends one work cycle on it, and completes it when enough capacity is available.",
-      visualMethod: "Request-to-processor claim arc, processing pulse, completion ack. No weapon-style ray.",
+      visualMethod:
+        "Request-to-processor claim arc, processing pulse, completion ack. No weapon-style ray.",
       developerNotes:
         "Keep the simulator deterministic. Processor events should stay in process/work language, never weapon language."
     },

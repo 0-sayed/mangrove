@@ -147,8 +147,24 @@ describe("build menu model", () => {
       buildPadMenuForSnapshot(trafficSurgeLevel, trafficSurgeMap, trafficSurgeTowerDefs, {
         ...snapshot,
         buildIntent: { towerId: "request-queue" },
-        selection: { entityId: "request-processor@pad-processor-a#0" },
+        selection: { entityId: "request-queue@pad-queue-a#0" },
+        previews: {
+          ranges: [],
+          connections: [
+            {
+              sourceId: "request-queue@pad-queue-a#0",
+              targetIds: ["request-processor@pad-processor-a#0"],
+              kind: "buffer-window"
+            }
+          ]
+        },
         towers: [
+          {
+            id: "request-queue@pad-queue-a#0",
+            towerId: "request-queue",
+            padId: "pad-queue-a",
+            cooldownRemainingTicks: 0
+          },
           {
             id: "request-processor@pad-processor-a#0",
             towerId: "request-processor",
@@ -159,13 +175,17 @@ describe("build menu model", () => {
       })
     ).toEqual(
       expect.objectContaining({
-        selectedTowerId: "request-processor",
+        selectedTowerId: "request-queue",
         sellOption: expect.objectContaining({
-          towerInstanceId: "request-processor@pad-processor-a#0"
+          towerInstanceId: "request-queue@pad-queue-a#0"
         }),
         activeInfo: expect.objectContaining({
-          towerId: "request-processor",
-          displayName: "Request Processor"
+          towerId: "request-queue",
+          gameJob: "Buffers burst traffic so processors get more time.",
+          softwareShadow: "Buffer capacity that buys nearby processors time",
+          connectionExplanations: [
+            "Connected coverage: this queue can buffer traffic for Request Processor."
+          ]
         })
       })
     );

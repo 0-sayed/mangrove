@@ -2,8 +2,7 @@ import {
   trafficSurgeEnemyDefs,
   trafficSurgeLevel,
   trafficSurgeMap,
-  trafficSurgeTowerDefs,
-  requestProcessorDef
+  trafficSurgeTowerDefs
 } from "@content/traffic-surge-level";
 import type { Command, SimSnapshot } from "@content/schemas";
 import { createGame, step, toSnapshot, type GameState } from "@sim/game";
@@ -11,8 +10,6 @@ import { createGame, step, toSnapshot, type GameState } from "@sim/game";
 export const RUN_TICK_INTERVAL_MS = 220;
 
 const DEFAULT_RUN_SEED = 12345;
-const PROCESSOR_TOWER_ID = requestProcessorDef.id;
-const PROCESSOR_PAD_ID = "pad-processor-a";
 
 const PHASE_LABELS: Readonly<Record<GameState["phase"], string>> = {
   setup: "Build",
@@ -33,8 +30,6 @@ export interface RunControls {
   readonly nextWaveId?: string;
   readonly nextWaveLabel: string;
   readonly canStartNextWave: boolean;
-  readonly canBuildProcessor: boolean;
-  readonly processorCost: number;
   readonly isAutoAdvancing: boolean;
 }
 
@@ -86,9 +81,6 @@ export function toRunSnapshot(run: GameRun): SimSnapshot {
 
 export function getRunControls(game: GameState): RunControls {
   const nextWave = game.config.waves.find((wave) => !game.completedWaveIds.includes(wave.id));
-  const processor = game.towerDefsById[PROCESSOR_TOWER_ID];
-  const processorCost = processor?.cost ?? 0;
-  const processorPadAvailable = !game.towers.some((tower) => tower.padId === PROCESSOR_PAD_ID);
 
   return {
     phaseLabel: PHASE_LABELS[game.phase],
@@ -97,22 +89,12 @@ export function getRunControls(game: GameState): RunControls {
         ? "Core failed"
         : game.activeWaveId
           ? labelWave(game, game.activeWaveId)
-          : "Awaiting wave",
+          : "Awaiting traffic",
     ...(nextWave ? { nextWaveId: nextWave.id } : {}),
     nextWaveLabel: nextWave ? labelWave(game, nextWave.id) : "Complete",
     canStartNextWave: nextWave !== undefined && (game.phase === "setup" || game.phase === "recap"),
-    canBuildProcessor:
-      canModifyBuildout(game.phase) &&
-      processor !== undefined &&
-      processorPadAvailable &&
-      game.meters.buildBudget >= processorCost,
-    processorCost,
     isAutoAdvancing: game.phase === "wave"
   };
-}
-
-function canModifyBuildout(phase: GameState["phase"]): boolean {
-  return phase === "setup" || phase === "wave" || phase === "recap";
 }
 
 export function createStartNextWaveCommand(controls: RunControls): Command {
@@ -123,14 +105,6 @@ export function createStartNextWaveCommand(controls: RunControls): Command {
   return {
     type: "StartWave",
     waveId: controls.nextWaveId
-  };
-}
-
-export function createBuildProcessorCommand(): Command {
-  return {
-    type: "BuildTower",
-    towerId: PROCESSOR_TOWER_ID,
-    padId: PROCESSOR_PAD_ID
   };
 }
 

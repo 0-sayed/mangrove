@@ -255,7 +255,9 @@ describe("battlefield view model", () => {
   });
 
   it("uses snapshot towers as the battlefield render source", () => {
-    expect(battlefieldTowers(snapshot).map((tower) => tower.towerId)).toEqual(["request-processor"]);
+    expect(battlefieldTowers(snapshot).map((tower) => tower.towerId)).toEqual([
+      "request-processor"
+    ]);
   });
 
   it("derives queue status chips from queued requests and connection previews", () => {
@@ -492,7 +494,11 @@ describe("battlefield view model", () => {
       ...combatSnapshot,
       enemies: combatSnapshot.enemies.filter((enemy) => enemy.id !== "enemy-1")
     };
-    const effects = battlefieldCombatEffects(trafficSurgeMap, snapshotAfterResolution, processEvents);
+    const effects = battlefieldCombatEffects(
+      trafficSurgeMap,
+      snapshotAfterResolution,
+      processEvents
+    );
     const processEffect = effects.find((effect) => effect.kind === "process");
 
     expect(processEffect).toEqual(
@@ -504,7 +510,11 @@ describe("battlefield view model", () => {
   });
 
   it("renders processor work as a claim/process effect with an explicit target", () => {
-    const effects = battlefieldCombatEffects(trafficSurgeMap, combatSnapshot, combatEvents.slice(0, 1));
+    const effects = battlefieldCombatEffects(
+      trafficSurgeMap,
+      combatSnapshot,
+      combatEvents.slice(0, 1)
+    );
 
     expect(effects.map((effect) => effect.kind)).toEqual(["process"]);
     expect(effects[0]).toEqual(

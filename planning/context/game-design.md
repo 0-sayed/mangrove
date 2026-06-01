@@ -85,11 +85,11 @@ The player must understand from the first screen where enemies enter, where they
 
 ### Resources
 
-| Resource | Gameplay meaning | Software shadow |
-| --- | --- | --- |
-| Service Core Health | Objective life; falls when enemies leak | User confidence, uptime, service health |
-| Build Budget | Spendable build/upgrade currency | Engineering budget and operational capacity |
-| Pressure | Current enemies, leak risk, and lane saturation | Load and incident pressure |
+| Resource            | Gameplay meaning                                | Software shadow                             |
+| ------------------- | ----------------------------------------------- | ------------------------------------------- |
+| Service Core Health | Objective life; falls when enemies leak         | User confidence, uptime, service health     |
+| Build Budget        | Spendable build/upgrade currency                | Engineering budget and operational capacity |
+| Pressure            | Current enemies, leak risk, and lane saturation | Load and incident pressure                  |
 
 Use game-facing meter names in the HUD. Runtime ids can keep stable names such as `townHealth` until a focused UI/content migration changes them.
 
@@ -97,11 +97,11 @@ Those older labels belonged to the superseded prototype. Future HUD work should 
 
 ### Towers
 
-| Tower | Combat job | Software shadow | First-slice rule |
-| --- | --- | --- | --- |
-| Request Processor | Processing component | Processor pool / request processor capacity | Claims and completes one request in range at a steady rate |
-| Request Queue | Limited queue tower | Queue / broker / buffer | Buffers only when connected processors can consume queued work |
-| Load Balancer Gate | Routing tower / fork controller | Load balancing and target health | Splits enemies across lanes only when downstream capacity exists |
+| Tower              | Combat job                      | Software shadow                             | First-slice rule                                                 |
+| ------------------ | ------------------------------- | ------------------------------------------- | ---------------------------------------------------------------- |
+| Request Processor  | Processing component            | Processor pool / request processor capacity | Claims and completes one request in range at a steady rate       |
+| Request Queue      | Limited queue tower             | Queue / broker / buffer                     | Buffers only when connected processors can consume queued work   |
+| Load Balancer Gate | Routing tower / fork controller | Load balancing and target health            | Splits enemies across lanes only when downstream capacity exists |
 
 The player builds components; components are not mandatory pipeline steps. A wave can pass a component's range without needing to "enter" that building as a lifecycle stage.
 
@@ -123,21 +123,21 @@ The player should learn to build a defensive system, not a row of unrelated towe
 
 ### Enemies
 
-| Enemy | Battlefield behavior | Software shadow | Introduced |
-| --- | --- | --- | --- |
-| Request Runner | Basic fast attacker | Normal request load | Wave 1 |
-| Burst Swarm | Many low-health attackers | Traffic burst / thundering pressure | Wave 2 |
-| Heavy Payload | Slow high-health attacker | Expensive request / large job | Wave 3 |
+| Enemy          | Battlefield behavior      | Software shadow                     | Introduced |
+| -------------- | ------------------------- | ----------------------------------- | ---------- |
+| Request Runner | Basic fast attacker       | Normal request load                 | Wave 1     |
+| Burst Swarm    | Many low-health attackers | Traffic burst / thundering pressure | Wave 2     |
+| Heavy Payload  | Slow high-health attacker | Expensive request / large job       | Wave 3     |
 
 Enemies must move continuously along roads. Their position is path progress, not lifecycle status.
 
 ### Waves
 
-| Wave | Purpose | Player lesson | Expected counter |
-| --- | --- | --- | --- |
-| Normal Flow | Teach road, core, build pad, Request Processor | Components create throughput | Build/observe Request Processor completion |
-| Burst Surge | Teach group pressure and queue value | Queues buy time, not infinite capacity | Add Request Queue near Request Processor |
-| Hot Shard | Teach uneven lane pressure | Distribution helps only with healthy capacity | Use Load Balancer Gate near fork |
+| Wave        | Purpose                                        | Player lesson                                 | Expected counter                           |
+| ----------- | ---------------------------------------------- | --------------------------------------------- | ------------------------------------------ |
+| Normal Flow | Teach road, core, build pad, Request Processor | Components create throughput                  | Build/observe Request Processor completion |
+| Burst Surge | Teach group pressure and queue value           | Queues buy time, not infinite capacity        | Add Request Queue near Request Processor   |
+| Hot Shard   | Teach uneven lane pressure                     | Distribution helps only with healthy capacity | Use Load Balancer Gate near fork           |
 
 Waves may auto-start after a short build countdown once the player has built at least one tower. The player can still use an explicit start button during early development, but the target experience should not require manually invoking every wave forever.
 
@@ -145,20 +145,20 @@ Waves may auto-start after a short build countdown once the player has built at 
 
 Prioritize concepts that map cleanly to visible tower-defense verbs.
 
-| Software concept | Game expression | Priority |
-| --- | --- | --- |
-| Processor / consumer capacity | Request Processor throughput and processing-rate upgrades | Early |
-| Queue / broker | Limited queue/buffer tower | Early |
-| Load balancing | Fork/routing tower with health-aware distribution | Early |
-| Validation / API boundary | Filter checkpoint against malformed enemies | Soon |
-| Redis cache | Support tower that accelerates repeated known enemies | Soon |
-| PostgreSQL / durable state | Service Core or secondary vault objective | Mid |
-| Idempotency | Duplicate enemy neutralizer | Mid |
-| Dead-letter queue | Poison isolation trap | Mid |
-| Observability | Reveal tower for hidden traits and route risk | Mid |
-| Docker/AWS/deployment | Campaign or meta pressure | Later |
-| CI/CD | Between-level release gate or regression challenge | Later |
-| AI-assisted delivery | Meta helper/progression, not combat core | Later |
+| Software concept              | Game expression                                           | Priority |
+| ----------------------------- | --------------------------------------------------------- | -------- |
+| Processor / consumer capacity | Request Processor throughput and processing-rate upgrades | Early    |
+| Queue / broker                | Limited queue/buffer tower                                | Early    |
+| Load balancing                | Fork/routing tower with health-aware distribution         | Early    |
+| Validation / API boundary     | Filter checkpoint against malformed enemies               | Soon     |
+| Redis cache                   | Support tower that accelerates repeated known enemies     | Soon     |
+| PostgreSQL / durable state    | Service Core or secondary vault objective                 | Mid      |
+| Idempotency                   | Duplicate enemy neutralizer                               | Mid      |
+| Dead-letter queue             | Poison isolation trap                                     | Mid      |
+| Observability                 | Reveal tower for hidden traits and route risk             | Mid      |
+| Docker/AWS/deployment         | Campaign or meta pressure                                 | Later    |
+| CI/CD                         | Between-level release gate or regression challenge        | Later    |
+| AI-assisted delivery          | Meta helper/progression, not combat core                  | Later    |
 
 Default rule:
 

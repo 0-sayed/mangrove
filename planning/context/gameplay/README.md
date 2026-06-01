@@ -11,13 +11,13 @@ Use it to answer four questions before changing content or simulator behavior:
 
 ## Files
 
-| File | Owns | Does not own |
-| --- | --- | --- |
-| `mechanics-contract.md` | Entity behavior, interaction rules, target priority, state machines, and gameplay constants | Exact implementation details |
-| `components.md` | Buildable software defenses, verbs, counters, and visual behavior | Runtime schema details |
-| `threats.md` | Enemy and pressure catalog, what each threat punishes, and expected answers | Exact wave scripts |
-| `levels.md` | Level roadmap, unlock order, and per-level learning goals | Agent task ordering |
-| `waves.md` | Wave-by-wave scripts, escalation, previews, and recap laws | Simulator implementation contracts |
+| File                    | Owns                                                                                        | Does not own                       |
+| ----------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------- |
+| `mechanics-contract.md` | Entity behavior, interaction rules, target priority, state machines, and gameplay constants | Exact implementation details       |
+| `components.md`         | Buildable software defenses, verbs, counters, and visual behavior                           | Runtime schema details             |
+| `threats.md`            | Enemy and pressure catalog, what each threat punishes, and expected answers                 | Exact wave scripts                 |
+| `levels.md`             | Level roadmap, unlock order, and per-level learning goals                                   | Agent task ordering                |
+| `waves.md`              | Wave-by-wave scripts, escalation, previews, and recap laws                                  | Simulator implementation contracts |
 
 ## Relationship To Existing Docs
 

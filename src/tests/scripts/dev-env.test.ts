@@ -32,10 +32,7 @@ describe("dev environment launcher", () => {
       throw new Error("scripts/dev-env.mjs did not export spawn config helper");
     }
 
-    expect(
-      module.createDevServerSpawnConfig("6123", ["--host"], "win32").options
-        .shell
-    ).toBe(true);
+    expect(module.createDevServerSpawnConfig("6123", ["--host"], "win32").options.shell).toBe(true);
   });
 
   it("prints a clear error when pnpm cannot be spawned", () => {

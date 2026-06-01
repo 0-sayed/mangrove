@@ -14,26 +14,26 @@ Exact interaction rules, target priority, state machines, and gameplay constants
 | Component          | Id                   | Cost | Range | Runtime behavior                                                         | Role       | Game verb | Software concept                            |
 | ------------------ | -------------------- | ---: | ----: | ------------------------------------------------------------------------ | ---------- | --------- | ------------------------------------------- |
 | Request Processor  | `request-processor`  |   30 |   2.6 | 3 work every 12 ticks                                                    | processing | Process   | Processor pool / request processor capacity |
-| Request Queue      | `request-queue`      |   25 |   2.2 | Buffers up to 3 connected requests so processors can consume queued work  | control    | Buffer    | Job queue / finite buffer                   |
+| Request Queue      | `request-queue`      |   25 |   2.2 | Buffers up to 3 connected requests so processors can consume queued work | control    | Buffer    | Job queue / finite buffer                   |
 | Load Balancer Gate | `load-balancer-gate` |   35 |   2.8 | Routes new traffic at covered forks toward healthier downstream capacity | routing    | Route     | Load balancer / routing policy              |
 
 ## Component Mechanisms
 
-| Component          | What it does in play                                                                          | What it must communicate                                   |
-| ------------------ | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| Request Processor  | Claims one enemy in range, spends work capacity, and resolves it when enough work is applied. | Throughput comes from capacity near demand.                |
+| Component          | What it does in play                                                                                                                                | What it must communicate                                   |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Request Processor  | Claims one enemy in range, spends work capacity, and resolves it when enough work is applied.                                                       | Throughput comes from capacity near demand.                |
 | Request Queue      | Holds up to 3 active enemies only when it overlaps processor coverage; connected processors pull queued work after imminent live leaks are handled. | Queues need consumers, and every buffer is finite.         |
-| Load Balancer Gate | Reroutes eligible traffic at a fork toward healthier downstream coverage.                     | Distribution helps only when the destination has capacity. |
+| Load Balancer Gate | Reroutes eligible traffic at a fork toward healthier downstream coverage.                                                                           | Distribution helps only when the destination has capacity. |
 
 ## Component Dependency Matrix
 
 Components can be placed independently, but not every component creates value alone. This is the main software-engineering lesson: infrastructure only helps when the downstream system can use it.
 
-| Component | Can solve traffic alone? | Depends on | Helps | Failure mode |
-| --- | --- | --- | --- | --- |
-| Request Processor | Yes, for low/steady traffic | Road coverage near demand | Request Queue, Load Balancer Gate | Throughput is overwhelmed by bursts or heavy work. |
-| Request Queue | No, it delays work | Overlapping Request Processor coverage | Request Processor | Buffered traffic becomes backlog or overflow if no processor consumes it. |
-| Load Balancer Gate | No, it redirects work | Healthy downstream coverage on at least one route | Request Processor, Request Queue | Traffic is routed into weak lanes or distribution has no useful effect. |
+| Component          | Can solve traffic alone?    | Depends on                                        | Helps                             | Failure mode                                                              |
+| ------------------ | --------------------------- | ------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------- |
+| Request Processor  | Yes, for low/steady traffic | Road coverage near demand                         | Request Queue, Load Balancer Gate | Throughput is overwhelmed by bursts or heavy work.                        |
+| Request Queue      | No, it delays work          | Overlapping Request Processor coverage            | Request Processor                 | Buffered traffic becomes backlog or overflow if no processor consumes it. |
+| Load Balancer Gate | No, it redirects work       | Healthy downstream coverage on at least one route | Request Processor, Request Queue  | Traffic is routed into weak lanes or distribution has no useful effect.   |
 
 ## Build Order Logic
 
@@ -45,13 +45,13 @@ The first slice should teach this order:
 
 Future architecture components should follow the same rule:
 
-| Future component | Should appear after | Why |
-| --- | --- | --- |
-| API / Ingress Gate | Processor or Validation Gate | Accepting traffic before there is capacity creates leaks. |
-| Queue / Broker variant | Processor | A queue without consumers is just stored pressure. |
-| Cache Kiosk | Repeated traffic source and processor pressure | Caching only matters when repeated work is visible. |
-| Durable Vault / DB | Protected write path | Storage should be introduced when state can be lost, duplicated, or corrupted. |
-| Observability Beacon | Hidden or ambiguous threat | Visibility should answer uncertainty, not decorate the board. |
+| Future component       | Should appear after                            | Why                                                                            |
+| ---------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------ |
+| API / Ingress Gate     | Processor or Validation Gate                   | Accepting traffic before there is capacity creates leaks.                      |
+| Queue / Broker variant | Processor                                      | A queue without consumers is just stored pressure.                             |
+| Cache Kiosk            | Repeated traffic source and processor pressure | Caching only matters when repeated work is visible.                            |
+| Durable Vault / DB     | Protected write path                           | Storage should be introduced when state can be lost, duplicated, or corrupted. |
+| Observability Beacon   | Hidden or ambiguous threat                     | Visibility should answer uncertainty, not decorate the board.                  |
 
 ## Threat Coverage Matrix
 
@@ -64,11 +64,11 @@ Future architecture components should follow the same rule:
 
 ## Visual Contract
 
-| Component          | Use                                                           | Avoid                                             |
-| ------------------ | ------------------------------------------------------------- | ------------------------------------------------- |
-| Request Processor  | Claim arcs, processing pulse, completion ack                  | Direct-attack rays or weapon language             |
-| Request Queue      | Amber queue slots, buffer pulse, missing-consumer warning, overflow warning | Damage flashes or direct-attack lines             |
-| Load Balancer Gate | Fork marker, route arrow, lane health cue                     | Attack lines that hide why routing changed        |
+| Component          | Use                                                                         | Avoid                                      |
+| ------------------ | --------------------------------------------------------------------------- | ------------------------------------------ |
+| Request Processor  | Claim arcs, processing pulse, completion ack                                | Direct-attack rays or weapon language      |
+| Request Queue      | Amber queue slots, buffer pulse, missing-consumer warning, overflow warning | Damage flashes or direct-attack lines      |
+| Load Balancer Gate | Fork marker, route arrow, lane health cue                                   | Attack lines that hide why routing changed |
 
 ## Connection Rules
 

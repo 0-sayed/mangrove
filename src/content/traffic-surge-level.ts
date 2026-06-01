@@ -35,10 +35,25 @@ export const trafficSurgeMap: MapDef = {
     }
   ],
   buildPads: [
-    { id: "pad-processor-a", x: 4, y: 2, allowedTowerKinds: ["processor", "queue", "load-balancer"] },
+    {
+      id: "pad-processor-a",
+      x: 4,
+      y: 2,
+      allowedTowerKinds: ["processor", "queue", "load-balancer"]
+    },
     { id: "pad-queue-a", x: 5, y: 4, allowedTowerKinds: ["processor", "queue", "load-balancer"] },
-    { id: "pad-load-balancer-a", x: 8, y: 5, allowedTowerKinds: ["processor", "queue", "load-balancer"] },
-    { id: "pad-service-core-a", x: 13, y: 4, allowedTowerKinds: ["processor", "queue", "load-balancer"] }
+    {
+      id: "pad-load-balancer-a",
+      x: 8,
+      y: 5,
+      allowedTowerKinds: ["processor", "queue", "load-balancer"]
+    },
+    {
+      id: "pad-service-core-a",
+      x: 13,
+      y: 4,
+      allowedTowerKinds: ["processor", "queue", "load-balancer"]
+    }
   ],
   portals: [{ id: "incident-portal-1", x: 0, y: 5 }],
   cores: [{ id: "service-core", x: 15, y: 6 }]
@@ -80,7 +95,11 @@ export const loadBalancerGateDef: TowerDef = {
   softwareShadow: "Traffic distribution toward healthier capacity"
 };
 
-export const trafficSurgeTowerDefs = [requestProcessorDef, requestQueueDef, loadBalancerGateDef] as const;
+export const trafficSurgeTowerDefs = [
+  requestProcessorDef,
+  requestQueueDef,
+  loadBalancerGateDef
+] as const;
 
 const requestRunnerDef: EnemyDef = {
   id: "request-runner",
@@ -125,7 +144,9 @@ const normalFlowWave: WaveDef = {
     pressure: "low",
     hint: "Basic traffic follows the main road."
   },
-  spawns: [{ tick: 0, enemyId: requestRunnerDef.id, pathId: "road-main", count: 6, intervalTicks: 18 }],
+  spawns: [
+    { tick: 0, enemyId: requestRunnerDef.id, pathId: "road-main", count: 6, intervalTicks: 18 }
+  ],
   budgetReward: 15
 };
 

@@ -80,6 +80,62 @@ h1 {
   grid-column: auto;
 }
 
+.wave-preview {
+  display: grid;
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  max-width: 310px;
+  gap: 6px;
+  border: 1px solid rgba(248, 245, 236, 0.24);
+  border-radius: 4px;
+  padding: 7px 9px;
+  color: #f8f5ec;
+  background: rgba(12, 21, 28, 0.78);
+  pointer-events: auto;
+}
+
+.wave-preview > div:first-child {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.wave-preview span,
+.wave-preview dt {
+  color: rgba(248, 245, 236, 0.62);
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.wave-preview strong {
+  color: #f5c76b;
+  font-size: 0.9rem;
+}
+
+.wave-preview dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+}
+
+.wave-preview dd {
+  overflow: hidden;
+  margin: 1px 0 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wave-preview p {
+  margin: 0;
+  color: rgba(248, 245, 236, 0.84);
+  font-size: 0.76rem;
+  line-height: 1.25;
+}
+
 .hud__status span,
 .meter,
 .diagnostics span {
@@ -184,6 +240,7 @@ h1 {
 
 .build-card {
   display: grid;
+  position: relative;
   min-width: 0;
   min-height: 70px;
   grid-template-columns: 1fr;
@@ -303,6 +360,7 @@ h1 {
 }
 
 .component-info__sell {
+  position: relative;
   width: 100%;
   margin-top: 8px;
   border-color: rgba(255, 89, 94, 0.58);
@@ -315,6 +373,24 @@ h1 {
 .component-info__sell:hover {
   border-color: rgba(255, 214, 214, 0.86);
   background: rgba(255, 89, 94, 0.28);
+}
+
+.component-info__connections {
+  display: grid;
+  gap: 4px;
+  margin: 7px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.component-info__connections li {
+  border: 1px solid rgba(142, 202, 230, 0.24);
+  border-radius: 4px;
+  padding: 5px 6px;
+  color: #d9efe4;
+  background: rgba(39, 88, 79, 0.34);
+  font-size: 0.72rem;
+  line-height: 1.25;
 }
 
 @media (max-width: 760px) {
@@ -408,6 +484,40 @@ h1 {
   transform: translateY(0);
 }
 
+.build-card[data-tooltip]::after,
+.component-info__sell[data-tooltip]::after {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 31;
+  width: max-content;
+  max-width: 240px;
+  border: 1px solid rgba(248, 245, 236, 0.28);
+  border-radius: 4px;
+  padding: 7px 9px;
+  color: #f8f5ec;
+  background: rgba(12, 21, 28, 0.94);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+  content: attr(data-tooltip);
+  font-size: 0.78rem;
+  line-height: 1.25;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(3px);
+  transition:
+    opacity 120ms ease,
+    transform 120ms ease;
+  white-space: normal;
+}
+
+.build-card[data-tooltip]:hover::after,
+.build-card[data-tooltip]:focus-visible::after,
+.component-info__sell[data-tooltip]:hover::after,
+.component-info__sell[data-tooltip]:focus-visible::after {
+  opacity: 1;
+  transform: translateY(0);
+}
+
 .hud__controls button:disabled {
   color: rgba(248, 245, 236, 0.48);
   background: rgba(16, 24, 32, 0.42);
@@ -456,8 +566,7 @@ h1 {
   place-items: center;
   padding: 24px;
   background:
-    linear-gradient(rgba(16, 24, 32, 0.54), rgba(16, 24, 32, 0.72)),
-    rgba(16, 24, 32, 0.68);
+    linear-gradient(rgba(16, 24, 32, 0.54), rgba(16, 24, 32, 0.72)), rgba(16, 24, 32, 0.68);
 }
 
 .game-over__panel {
@@ -543,5 +652,14 @@ h1 {
 
   .hud__controls button {
     flex: 1 1 160px;
+  }
+
+  .wave-preview {
+    position: static;
+    max-width: none;
+  }
+
+  .wave-preview dd {
+    white-space: normal;
   }
 }

@@ -444,9 +444,7 @@ export function battlefieldQueueStatuses(
         .filter((connection) => connection.sourceId === tower.id)
         .map((connection) => connection.kind);
       const usedSlots = snapshot.enemies.filter(
-        (enemy) =>
-          enemy.status === "active" &&
-          enemy.queuedByTowerInstanceId === tower.id
+        (enemy) => enemy.status === "active" && enemy.queuedByTowerInstanceId === tower.id
       ).length;
       const state = queueStateForConnectionKinds(connectionKinds);
 
@@ -639,7 +637,11 @@ function nearestPathPointToWorldPoint(
   return nearest;
 }
 
-function projectPointOntoSegment(point: WorldPoint, start: WorldPoint, end: WorldPoint): WorldPoint {
+function projectPointOntoSegment(
+  point: WorldPoint,
+  start: WorldPoint,
+  end: WorldPoint
+): WorldPoint {
   const segmentX = end.x - start.x;
   const segmentY = end.y - start.y;
   const segmentLengthSquared = segmentX * segmentX + segmentY * segmentY;
@@ -650,7 +652,10 @@ function projectPointOntoSegment(point: WorldPoint, start: WorldPoint, end: Worl
 
   const ratio = Math.min(
     1,
-    Math.max(0, ((point.x - start.x) * segmentX + (point.y - start.y) * segmentY) / segmentLengthSquared)
+    Math.max(
+      0,
+      ((point.x - start.x) * segmentX + (point.y - start.y) * segmentY) / segmentLengthSquared
+    )
   );
 
   return {

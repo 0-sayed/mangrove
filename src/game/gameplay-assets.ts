@@ -125,7 +125,7 @@ const animationById = new Map<string, ManifestAnimation>(
 );
 const animationAliases: Readonly<Record<string, string>> = {
   "ui-icon-build-budget": "ui-icon-budget",
-  "ui-meter-build-budget": "ui-meter-budget",
+  "ui-meter-build-budget": "ui-meter-budget"
 };
 const typedAtlasData = atlasData as AtlasData;
 const frameByName = new Map<string, AtlasFrame>(

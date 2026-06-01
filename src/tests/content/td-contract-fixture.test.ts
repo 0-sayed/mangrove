@@ -6,7 +6,12 @@ import {
   tdContractFixtureMap,
   tdContractFixtureTowerDefs
 } from "@content/td-contract-fixture";
-import { validateEnemyDef, validateLevelConfig, validateMapDef, validateTowerDef } from "@content/schemas";
+import {
+  validateEnemyDef,
+  validateLevelConfig,
+  validateMapDef,
+  validateTowerDef
+} from "@content/schemas";
 
 describe("TD contract fixture", () => {
   it("is valid contract fixture content", () => {

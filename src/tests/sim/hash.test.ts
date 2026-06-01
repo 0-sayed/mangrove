@@ -51,7 +51,9 @@ describe("sim state hash", () => {
 
   it("rejects non-finite numbers", () => {
     expect(() => stableStringify({ townHealth: Number.NaN })).toThrow("finite number");
-    expect(() => stableStringify({ townHealth: Number.POSITIVE_INFINITY })).toThrow("finite number");
+    expect(() => stableStringify({ townHealth: Number.POSITIVE_INFINITY })).toThrow(
+      "finite number"
+    );
   });
 
   it("rejects sparse arrays", () => {

@@ -253,8 +253,7 @@ export class BattlefieldScene extends Phaser.Scene {
         1.1,
         BATTLEFIELD_DEPTH.buildPad,
         this.#padsLayer
-      )
-        .setAlpha(0.72);
+      ).setAlpha(0.72);
       outlinePositions.push(position);
     }
 
@@ -486,7 +485,9 @@ export class BattlefieldScene extends Phaser.Scene {
     }
   }
 
-  private queueStatusColor(state: ReturnType<typeof battlefieldQueueStatuses>[number]["state"]): number {
+  private queueStatusColor(
+    state: ReturnType<typeof battlefieldQueueStatuses>[number]["state"]
+  ): number {
     switch (state) {
       case "linked":
         return 0x80ed99;
@@ -588,7 +589,9 @@ export class BattlefieldScene extends Phaser.Scene {
     });
   }
 
-  private combatEffectDuration(effectKind: ReturnType<typeof battlefieldCombatEffects>[number]["kind"]): number {
+  private combatEffectDuration(
+    effectKind: ReturnType<typeof battlefieldCombatEffects>[number]["kind"]
+  ): number {
     switch (effectKind) {
       case "queue":
       case "queue-release":
@@ -681,7 +684,10 @@ export class BattlefieldScene extends Phaser.Scene {
     this.drawRequestPayloadMarker(graphics, to);
   }
 
-  private spawnEffectRequestSprite(point: { readonly x: number; readonly y: number }): Phaser.GameObjects.Sprite {
+  private spawnEffectRequestSprite(point: {
+    readonly x: number;
+    readonly y: number;
+  }): Phaser.GameObjects.Sprite {
     const sprite = this.addAssetSprite(
       point.x,
       point.y,
@@ -737,10 +743,10 @@ export class BattlefieldScene extends Phaser.Scene {
     }
   }
 
-  private gridToWorld(point: {
+  private gridToWorld(point: { readonly x: number; readonly y: number }): {
     readonly x: number;
     readonly y: number;
-  }): { readonly x: number; readonly y: number } {
+  } {
     return {
       x: BATTLEFIELD_VIEW.originX + point.x * BATTLEFIELD_VIEW.tileSize,
       y: BATTLEFIELD_VIEW.originY + point.y * BATTLEFIELD_VIEW.tileSize
