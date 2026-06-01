@@ -196,6 +196,18 @@ const RecapLawSchema = Type.Object(
   { additionalProperties: false }
 );
 
+const WaveRecapSchema = Type.Object(
+  {
+    waveId: IdSchema,
+    enemiesResolved: Type.Integer({ minimum: 0 }),
+    leaks: Type.Integer({ minimum: 0 }),
+    healthDelta: Type.Number(),
+    budgetDelta: Type.Number(),
+    lawText: Type.String({ minLength: 1 })
+  },
+  { additionalProperties: false }
+);
+
 const LevelConfigSchema = Type.Object(
   {
     id: IdSchema,
@@ -329,7 +341,8 @@ const SimSnapshotSchema = Type.Object(
     selection: SelectionStateSchema,
     hover: HoverStateSchema,
     previews: SnapshotPreviewsSchema,
-    activeWaveId: Type.Optional(IdSchema)
+    activeWaveId: Type.Optional(IdSchema),
+    recap: Type.Optional(WaveRecapSchema)
   },
   { additionalProperties: false }
 );
@@ -488,6 +501,7 @@ export type HoverState = Static<typeof HoverStateSchema>;
 export type RangePreview = Static<typeof RangePreviewSchema>;
 export type ConnectionPreview = Static<typeof ConnectionPreviewSchema>;
 export type WavePreview = Static<typeof WavePreviewSchema>;
+export type WaveRecap = Static<typeof WaveRecapSchema>;
 export type SimSnapshot = Static<typeof SimSnapshotSchema>;
 export type SimEvent = Static<typeof SimEventSchema>;
 

@@ -110,6 +110,40 @@ function timingComponentStat(option: { readonly role: string; readonly cooldownT
   return { label: "Cycle", value: `${String(option.cooldownTicks)} ticks` };
 }
 
+function formatSignedDelta(value: number): string {
+  return value > 0 ? `+${String(value)}` : String(value);
+}
+
+function WaveRecapPanel({ recap }: { readonly recap: NonNullable<SimSnapshot["recap"]> }) {
+  return (
+    <aside className="wave-recap" aria-label="Wave recap">
+      <div>
+        <span>Wave Recap</span>
+        <strong>{recap.waveId}</strong>
+      </div>
+      <dl>
+        <div>
+          <dt>Resolved</dt>
+          <dd>{recap.enemiesResolved}</dd>
+        </div>
+        <div>
+          <dt>Leaks</dt>
+          <dd>{recap.leaks}</dd>
+        </div>
+        <div>
+          <dt>Health</dt>
+          <dd>{formatSignedDelta(recap.healthDelta)}</dd>
+        </div>
+        <div>
+          <dt>Budget</dt>
+          <dd>{formatSignedDelta(recap.budgetDelta)}</dd>
+        </div>
+      </dl>
+      <p>{recap.lawText}</p>
+    </aside>
+  );
+}
+
 export function Hud({
   snapshot,
   controls,
@@ -189,6 +223,8 @@ export function Hud({
           <p>{wavePreview.hint}</p>
         </aside>
       ) : null}
+
+      {snapshot.recap ? <WaveRecapPanel recap={snapshot.recap} /> : null}
 
       <div className="hud__controls" aria-label="Run controls">
         <div className="speed-control" role="group" aria-label="Game speed">

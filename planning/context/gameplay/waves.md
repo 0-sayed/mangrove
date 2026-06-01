@@ -38,3 +38,9 @@ Runtime source for the current slice:
 - Does Hot Shard make route pressure legible without hiding enemies or effects?
 - Can a player identify whether a failure came from no coverage, no buffer, weak routing, or insufficient capacity?
 - Do simulator behavior, Phaser effects, and HUD explanations match `mechanics-contract.md`?
+
+## TD007 Playtest Notes
+
+- Normal Flow: Request Processor on `pad-processor-a` reaches recap with at least 18 Service Core Health and no leaks, so processor throughput is legible before burst pressure appears.
+- Burst Surge: Adding Request Queue on `pad-queue-a` reaches recap with at least 10 Service Core Health, and the recap law ties queue buffering to processor consumption.
+- Hot Shard: Adding Load Balancer Gate on `pad-load-balancer-a` reaches `complete` with at least 1 Service Core Health, and the final recap law ties route distribution to healthy downstream capacity.

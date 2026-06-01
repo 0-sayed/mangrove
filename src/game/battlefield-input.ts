@@ -5,6 +5,7 @@ const BUILD_PAD_HITBOX_HALF_SIZE = 43;
 
 type StartWaveCommand = Extract<Command, { type: "StartWave" }>;
 type BuildTowerCommand = Extract<Command, { type: "BuildTower" }>;
+type ClearBuildIntentCommand = Extract<Command, { type: "ClearBuildIntent" }>;
 type SelectEntityCommand = Extract<Command, { type: "SelectEntity" }>;
 
 export function startNextWaveCommand(snapshot: SimSnapshot): StartWaveCommand | undefined {
@@ -72,14 +73,7 @@ export function buildPadSelectionCommandForWorldPoint(
     return undefined;
   }
 
-  const hitPad = map.buildPads
-    .map((pad) => {
-      const center = buildPadWorldPosition(map, pad.id);
-
-      return { pad, center, distance: squaredDistance(center, point) };
-    })
-    .filter(({ center }) => isInsideBuildPadHitbox(center, point))
-    .sort((left, right) => left.distance - right.distance)[0]?.pad;
+  const hitPad = buildPadAtWorldPoint(map, point);
 
   if (!hitPad) {
     return undefined;
@@ -91,6 +85,34 @@ export function buildPadSelectionCommandForWorldPoint(
     type: "SelectEntity",
     entityId: towerOnPad?.id ?? hitPad.id
   };
+}
+
+export function buildIntentDismissalCommandForWorldPoint(
+  map: MapDef,
+  snapshot: SimSnapshot,
+  point: WorldPoint
+): ClearBuildIntentCommand | undefined {
+  if (!canInteractWithBuildPads(snapshot.phase) || !snapshot.buildIntent.towerId) {
+    return undefined;
+  }
+
+  const hitPad = buildPadAtWorldPoint(map, point);
+
+  return hitPad ? undefined : { type: "ClearBuildIntent" };
+}
+
+function buildPadAtWorldPoint(
+  map: MapDef,
+  point: WorldPoint
+): MapDef["buildPads"][number] | undefined {
+  return map.buildPads
+    .map((pad) => {
+      const center = buildPadWorldPosition(map, pad.id);
+
+      return { pad, center, distance: squaredDistance(center, point) };
+    })
+    .filter(({ center }) => isInsideBuildPadHitbox(center, point))
+    .sort((left, right) => left.distance - right.distance)[0]?.pad;
 }
 
 function isInsideBuildPadHitbox(center: WorldPoint, point: WorldPoint): boolean {

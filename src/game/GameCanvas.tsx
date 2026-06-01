@@ -5,6 +5,7 @@ import type { Command, LevelConfig, MapDef, SimSnapshot, TowerDef } from "@conte
 import type { SimEvent } from "@sim/event-log";
 import {
   buildPadCommandForWorldPoint,
+  buildIntentDismissalCommandForWorldPoint,
   buildPadSelectionCommandForWorldPoint
 } from "@game/battlefield-input";
 import { BATTLEFIELD_VIEW } from "@game/battlefield-view";
@@ -58,7 +59,8 @@ export function GameCanvas({
     const worldPoint = clientPointToWorldPoint(canvas.getBoundingClientRect(), event);
     const command =
       buildPadCommandForWorldPoint(level, map, towerDefs, latestSnapshotRef.current, worldPoint) ??
-      buildPadSelectionCommandForWorldPoint(map, latestSnapshotRef.current, worldPoint);
+      buildPadSelectionCommandForWorldPoint(map, latestSnapshotRef.current, worldPoint) ??
+      buildIntentDismissalCommandForWorldPoint(map, latestSnapshotRef.current, worldPoint);
 
     if (command) {
       latestOnCommandRef.current(command);

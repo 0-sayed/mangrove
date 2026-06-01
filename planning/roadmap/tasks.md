@@ -80,7 +80,7 @@ Gameplay authoring details live in `planning/context/gameplay/`; behavior rules 
 | `TD004` - Author first TD level content                         | [x]  | `TD001`           | `planning/context/td-task-contracts.md` |
 | `TD005` - Render TD combat readability in Phaser                | [x]  | `TD003`, `TD004`  | `planning/context/td-task-contracts.md` |
 | `TD006` - Build TD HUD, build controls, and tooltips            | [x]  | `TD005`           | `planning/context/td-task-contracts.md` |
-| `TD007` - Add TD recap, balance, and browser smoke              | [ ]  | `TD006`           | `planning/context/td-task-contracts.md` |
+| `TD007` - Add TD recap, balance, and browser smoke              | [x]  | `TD006`           | `planning/context/td-task-contracts.md` |
 
 ## Execution Waves
 
@@ -93,4 +93,4 @@ Create each branch from updated `main` after the previous wave lands. Same-wave 
 | 3    | [x]  | `TD003`            | `feat/td003-tower-combat-routing`                                         |
 | 4    | [x]  | `TD005`            | `feat/td005-phaser-combat-readability`                                    |
 | 5    | [x]  | `TD006`            | `feat/td006-hud-build-controls`                                           |
-| 6    | [ ]  | `TD007`            | `feat/td007-recap-balance-smoke`                                          |
+| 6    | [x]  | `TD007`            | `feat/td007-recap-balance-smoke`                                          |

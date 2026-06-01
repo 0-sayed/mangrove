@@ -80,22 +80,33 @@ h1 {
   grid-column: auto;
 }
 
-.wave-preview {
+.wave-preview,
+.wave-recap {
   display: grid;
   position: fixed;
   right: 14px;
-  bottom: 14px;
-  max-width: 310px;
   gap: 6px;
   border: 1px solid rgba(248, 245, 236, 0.24);
   border-radius: 4px;
   padding: 7px 9px;
   color: #f8f5ec;
-  background: rgba(12, 21, 28, 0.78);
   pointer-events: auto;
 }
 
-.wave-preview > div:first-child {
+.wave-preview {
+  bottom: 14px;
+  max-width: 310px;
+  background: rgba(12, 21, 28, 0.78);
+}
+
+.wave-recap {
+  bottom: 128px;
+  max-width: 340px;
+  background: rgba(12, 21, 28, 0.82);
+}
+
+.wave-preview > div:first-child,
+.wave-recap > div:first-child {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -103,14 +114,17 @@ h1 {
 }
 
 .wave-preview span,
-.wave-preview dt {
+.wave-preview dt,
+.wave-recap span,
+.wave-recap dt {
   color: rgba(248, 245, 236, 0.62);
   font-size: 0.68rem;
   font-weight: 700;
   text-transform: uppercase;
 }
 
-.wave-preview strong {
+.wave-preview strong,
+.wave-recap strong {
   color: #f5c76b;
   font-size: 0.9rem;
 }
@@ -122,14 +136,23 @@ h1 {
   margin: 0;
 }
 
-.wave-preview dd {
+.wave-recap dl {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+}
+
+.wave-preview dd,
+.wave-recap dd {
   overflow: hidden;
   margin: 1px 0 0;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.wave-preview p {
+.wave-preview p,
+.wave-recap p {
   margin: 0;
   color: rgba(248, 245, 236, 0.84);
   font-size: 0.76rem;
@@ -215,9 +238,15 @@ h1 {
   right: 14px;
   display: grid;
   grid-template-columns: minmax(260px, 360px);
+  grid-template-rows: minmax(0, 1fr);
   gap: 8px;
   align-items: stretch;
+  box-sizing: border-box;
   width: min(376px, calc(100vw - 28px));
+  max-height: calc(100vh - 28px);
+  max-height: calc(100dvh - 28px);
+  overflow-x: hidden;
+  overflow-y: auto;
   border: 1px solid rgba(248, 245, 236, 0.24);
   border-radius: 6px;
   padding: 8px;
@@ -234,6 +263,7 @@ h1 {
 .build-bar__cards {
   display: grid;
   min-width: 0;
+  min-height: 0;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
 }
@@ -299,6 +329,8 @@ h1 {
 
 .component-info {
   min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
   border-left: 1px solid rgba(248, 245, 236, 0.16);
   padding-left: 8px;
   color: #f8f5ec;
@@ -404,6 +436,62 @@ h1 {
     border-left: 0;
     padding-top: 8px;
     padding-left: 0;
+  }
+}
+
+@media (max-height: 220px) and (min-width: 721px) {
+  .build-bar {
+    gap: 6px;
+    padding: 6px;
+  }
+
+  .build-card {
+    min-height: 58px;
+    padding: 4px;
+  }
+
+  .build-card__icon {
+    width: 26px;
+    height: 22px;
+  }
+
+  .build-card span {
+    font-size: 0.72rem;
+  }
+
+  .build-card strong {
+    font-size: 0.74rem;
+  }
+
+  .component-info {
+    overflow: hidden;
+    padding-left: 7px;
+  }
+
+  .component-info h2 {
+    font-size: 0.86rem;
+  }
+
+  .component-info > div:first-child span {
+    padding: 1px 5px;
+    font-size: 0.62rem;
+  }
+
+  .component-info p {
+    display: -webkit-box;
+    overflow: hidden;
+    margin-top: 3px;
+    font-size: 0.7rem;
+    line-height: 1.15;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .component-info p:nth-of-type(n + 3),
+  .component-info dl,
+  .component-info__connections,
+  .component-info__sell {
+    display: none;
   }
 }
 
@@ -654,12 +742,18 @@ h1 {
     flex: 1 1 160px;
   }
 
-  .wave-preview {
+  .wave-preview,
+  .wave-recap {
     position: static;
     max-width: none;
   }
 
-  .wave-preview dd {
+  .wave-recap {
+    max-width: calc(100vw - 20px);
+  }
+
+  .wave-preview dd,
+  .wave-recap dd {
     white-space: normal;
   }
 }
