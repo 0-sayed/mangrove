@@ -528,6 +528,32 @@ test("renders the playable shell and accepts browser battlefield input", async (
   await expect(page.getByLabel("Wave recap")).toContainText(
     "Throughput is capacity placed close to demand"
   );
+  await expect(page.getByLabel("Next wave preview")).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const recap = document.querySelector("[aria-label='Wave recap']");
+        const preview = document.querySelector("[aria-label='Next wave preview']");
+
+        if (!recap || !preview) {
+          return { hasNoOverlap: false, previewTextFits: false };
+        }
+
+        const recapRect = recap.getBoundingClientRect();
+        const previewRect = preview.getBoundingClientRect();
+        const hasNoOverlap =
+          recapRect.bottom <= previewRect.top ||
+          previewRect.bottom <= recapRect.top ||
+          recapRect.right <= previewRect.left ||
+          previewRect.right <= recapRect.left;
+        const previewTextFits = Array.from(preview.querySelectorAll("strong, dd, p")).every(
+          (element) => element.scrollWidth <= element.clientWidth + 1
+        );
+
+        return { hasNoOverlap, previewTextFits };
+      })
+    )
+    .toEqual({ hasNoOverlap: true, previewTextFits: true });
 
   const queuePadPixelsBeforePlacement = await captureCanvasRegion(
     battlefieldCanvas,
