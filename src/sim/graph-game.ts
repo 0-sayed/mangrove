@@ -576,6 +576,22 @@ function finalSpawnElapsedTick(wave: GraphWaveDef): number {
   );
 }
 
+function enterDefeat(state: GraphGameState): GraphGameState {
+  if (state.phase === "defeat") {
+    return state;
+  }
+
+  const {
+    activeWaveId: _activeWaveId,
+    activeWaveStartedTick: _activeWaveStartedTick,
+    ...rest
+  } = state;
+  void _activeWaveId;
+  void _activeWaveStartedTick;
+
+  return { ...rest, phase: "defeat" };
+}
+
 function settleCompletedGraphWave(state: GraphGameState): GraphGameState {
   if (
     state.phase !== "wave" ||
@@ -611,14 +627,9 @@ function settleCompletedGraphWave(state: GraphGameState): GraphGameState {
   void _activeWaveStartedTick;
 
   const waveIndex = state.waves.findIndex((entry) => entry.id === wave.id);
-  const phase =
-    state.meters.serviceCoreHealth <= 0
-      ? "defeat"
-      : waveIndex >= 0 && waveIndex < state.waves.length - 1
-        ? "recap"
-        : "complete";
+  const phase = waveIndex >= 0 && waveIndex < state.waves.length - 1 ? "recap" : "complete";
 
-  return { ...rest, phase };
+  return state.meters.serviceCoreHealth <= 0 ? enterDefeat(state) : { ...rest, phase };
 }
 
 export function createGraphGame(input: GraphGameInput): GraphGameState {
@@ -708,6 +719,7 @@ export function stepGraphGame(
   next = spawnDueGraphRequests(next);
   next = moveGraphRequests(next);
   next = applyGraphNodeEffects(next);
+  next = next.meters.serviceCoreHealth <= 0 ? enterDefeat(next) : next;
   next = settleCompletedGraphWave(next);
 
   return { ...next, tick: next.tick + 1 };

@@ -315,6 +315,62 @@ describe("graph game traversal", () => {
       "resolved"
     ]);
   });
+
+  it("enters defeat immediately when a leaked request drops service core health to zero", () => {
+    const baseWave = systemGraphContractWaves[0];
+
+    if (baseWave === undefined) {
+      throw new Error("Expected graph wave fixture.");
+    }
+
+    const delayedWave: GraphWaveDef = {
+      ...baseWave,
+      spawnSchedule: [
+        {
+          tick: 100,
+          requestId: "request-runner",
+          portalNodeId: "incident-portal-1",
+          count: 1,
+          intervalTicks: 1
+        }
+      ]
+    };
+    const state: GraphGameState = {
+      ...createGraphGame({ ...createInput(), waves: [delayedWave] }),
+      phase: "wave",
+      activeWaveId: delayedWave.id,
+      activeWaveStartedTick: 0,
+      tick: 1,
+      meters: {
+        serviceCoreHealth: 1,
+        buildBudget: 60,
+        resolvedRequests: 0,
+        leakedRequests: 0
+      },
+      requestInstances: [
+        {
+          id: "request:leak-now",
+          requestId: "request-runner",
+          waveId: delayedWave.id,
+          status: "active",
+          currentNodeId: "service-core",
+          edgeProgress: 1,
+          workRemaining: 1,
+          createdTick: 0
+        }
+      ]
+    };
+
+    const defeated = stepGraphGame(state, []);
+
+    expect(defeated.phase).toBe("defeat");
+    expect(defeated.activeWaveId).toBeUndefined();
+    expect(defeated.activeWaveStartedTick).toBeUndefined();
+    expect(defeated.meters.serviceCoreHealth).toBe(0);
+    expect(defeated.meters.leakedRequests).toBe(1);
+    expect(graphSnapshot(defeated).phase).toBe("defeat");
+    expect(validateGraphSimSnapshot(graphSnapshot(defeated)).ok).toBe(true);
+  });
 });
 
 describe("graph game wave gating", () => {
