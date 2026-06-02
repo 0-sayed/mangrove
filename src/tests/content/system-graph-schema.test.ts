@@ -2,10 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import {
   validateComponentDef,
+  validateGraphCommand,
   validateGraphDef,
   validateGraphEditorState,
   validateGraphPreview,
   validateGraphRequestDef,
+  validateGraphSimEvent,
+  validateGraphSimSnapshot,
   validateGraphWarning,
   validateGraphWaveDef,
   validateThreatTraitDef
@@ -294,6 +297,103 @@ describe("system graph schemas", () => {
     ).toBe(false);
     expect(
       validateGraphEditorState({ mode: "build", camera: { pan: { x: 0, y: 0 }, zoom: 0 } }).ok
+    ).toBe(false);
+  });
+
+  it("accepts graph simulator runtime commands, snapshots, and events", () => {
+    expect(
+      validateGraphCommand({
+        type: "ConnectPorts",
+        edgeId: "edge-new",
+        fromNodeId: "incident-portal-1",
+        fromPortId: "request.out",
+        toNodeId: "api-gateway-1",
+        toPortId: "request.in",
+        edgeType: "request-flow"
+      }).ok
+    ).toBe(true);
+    expect(
+      validateGraphSimSnapshot({
+        tick: 3,
+        phase: "wave",
+        meters: {
+          serviceCoreHealth: 20,
+          buildBudget: 10,
+          resolvedRequests: 1,
+          leakedRequests: 0
+        },
+        graph: validGraph,
+        preview: { routes: [], warnings: [] },
+        editor: {
+          mode: "inspect",
+          selection: { kind: "empty", id: "empty" },
+          hover: { kind: "empty", id: "empty" },
+          camera: { pan: { x: 0, y: 0 }, zoom: 1 },
+          routePreviewEnabled: true
+        },
+        requests: [
+          {
+            id: "request:wave-route-check:0:0",
+            requestId: "request-runner",
+            waveId: "wave-route-check",
+            status: "active",
+            currentNodeId: "incident-portal-1",
+            edgeId: "edge-portal-gateway",
+            edgeProgress: 0.5,
+            workRemaining: 1,
+            createdTick: 0
+          }
+        ],
+        componentStates: [
+          {
+            nodeId: "request-processor-1",
+            status: "idle",
+            cooldownRemainingTicks: 0,
+            queueDepth: 0
+          }
+        ],
+        activeWaveId: "wave-route-check",
+        events: []
+      }).ok
+    ).toBe(true);
+    expect(
+      validateGraphSimEvent({
+        tick: 0,
+        type: "graph.wave-start-blocked",
+        waveId: "wave-route-check",
+        warningIds: ["warning-missing-route"]
+      }).ok
+    ).toBe(true);
+  });
+
+  it("rejects structurally invalid graph simulator runtime objects", () => {
+    expect(validateGraphCommand({ type: "PlaceComponent", componentType: "api-gateway" }).ok).toBe(
+      false
+    );
+    expect(
+      validateGraphSimSnapshot({
+        tick: 0,
+        phase: "setup",
+        meters: { serviceCoreHealth: -1, buildBudget: 0, resolvedRequests: 0, leakedRequests: 0 }
+      }).ok
+    ).toBe(false);
+    expect(
+      validateGraphSimEvent({
+        tick: 0,
+        type: "graph.request-resolved",
+        requestInstanceId: "request-1",
+        nodeId: "service-core",
+        reward: -1
+      }).ok
+    ).toBe(false);
+    expect(
+      validateGraphSimEvent({
+        tick: 0,
+        type: "graph.request-leaked",
+        requestInstanceId: "request-1",
+        nodeId: "service-core",
+        damage: -1
+      }).ok
     ).toBe(false);
   });
 });

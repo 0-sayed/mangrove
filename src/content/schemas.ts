@@ -369,6 +369,204 @@ const GraphEditorStateSchema = Type.Object(
   { additionalProperties: false }
 );
 
+const SimPhaseSchema = Type.Union([
+  Type.Literal("setup"),
+  Type.Literal("wave"),
+  Type.Literal("recap"),
+  Type.Literal("complete"),
+  Type.Literal("defeat")
+]);
+
+const GraphCommandSchema = Type.Union([
+  Type.Object(
+    {
+      type: Type.Literal("PlaceComponent"),
+      nodeId: IdSchema,
+      componentType: ComponentTypeSchema,
+      position: GridCellPointSchema
+    },
+    { additionalProperties: false }
+  ),
+  Type.Object(
+    { type: Type.Literal("RemoveComponent"), nodeId: IdSchema },
+    { additionalProperties: false }
+  ),
+  Type.Object(
+    {
+      type: Type.Literal("ConnectPorts"),
+      edgeId: IdSchema,
+      fromNodeId: IdSchema,
+      fromPortId: IdSchema,
+      toNodeId: IdSchema,
+      toPortId: IdSchema,
+      edgeType: GraphEdgeTypeSchema
+    },
+    { additionalProperties: false }
+  ),
+  Type.Object(
+    { type: Type.Literal("DisconnectEdge"), edgeId: IdSchema },
+    { additionalProperties: false }
+  ),
+  Type.Object(
+    { type: Type.Literal("SelectGraphItem"), item: GraphItemRefSchema },
+    { additionalProperties: false }
+  ),
+  Type.Object({ type: Type.Literal("ClearGraphSelection") }, { additionalProperties: false }),
+  Type.Object(
+    { type: Type.Literal("SetGraphHover"), item: GraphItemRefSchema },
+    { additionalProperties: false }
+  ),
+  Type.Object({ type: Type.Literal("ClearGraphHover") }, { additionalProperties: false }),
+  Type.Object(
+    { type: Type.Literal("StartGraphWave"), waveId: IdSchema },
+    { additionalProperties: false }
+  )
+]);
+
+const GraphMetersSchema = Type.Object(
+  {
+    serviceCoreHealth: NonNegativeNumberSchema,
+    buildBudget: NonNegativeNumberSchema,
+    resolvedRequests: Type.Integer({ minimum: 0 }),
+    leakedRequests: Type.Integer({ minimum: 0 })
+  },
+  { additionalProperties: false }
+);
+
+const GraphRequestStatusSchema = Type.Union([
+  Type.Literal("active"),
+  Type.Literal("processing"),
+  Type.Literal("resolved"),
+  Type.Literal("leaked"),
+  Type.Literal("blocked")
+]);
+
+const GraphRequestSnapshotSchema = Type.Object(
+  {
+    id: IdSchema,
+    requestId: IdSchema,
+    waveId: IdSchema,
+    status: GraphRequestStatusSchema,
+    currentNodeId: IdSchema,
+    edgeId: Type.Optional(IdSchema),
+    edgeProgress: Type.Number({ minimum: 0, maximum: 1 }),
+    workRemaining: Type.Integer({ minimum: 0 }),
+    createdTick: Type.Integer({ minimum: 0 })
+  },
+  { additionalProperties: false }
+);
+
+const GraphComponentStatusSchema = Type.Union([
+  Type.Literal("idle"),
+  Type.Literal("active"),
+  Type.Literal("saturated"),
+  Type.Literal("blocked"),
+  Type.Literal("warning")
+]);
+
+const GraphComponentStateSchema = Type.Object(
+  {
+    nodeId: IdSchema,
+    status: GraphComponentStatusSchema,
+    cooldownRemainingTicks: Type.Integer({ minimum: 0 }),
+    queueDepth: Type.Integer({ minimum: 0 })
+  },
+  { additionalProperties: false }
+);
+
+const GraphSimEventSchema = Type.Union([
+  Type.Object(
+    {
+      tick: Type.Integer({ minimum: 0 }),
+      type: Type.Literal("graph.command-received"),
+      commandType: Type.String({ minLength: 1 })
+    },
+    { additionalProperties: false }
+  ),
+  Type.Object(
+    {
+      tick: Type.Integer({ minimum: 0 }),
+      type: Type.Literal("graph.wave-started"),
+      waveId: IdSchema
+    },
+    { additionalProperties: false }
+  ),
+  Type.Object(
+    {
+      tick: Type.Integer({ minimum: 0 }),
+      type: Type.Literal("graph.wave-start-blocked"),
+      waveId: IdSchema,
+      warningIds: Type.Array(IdSchema, { minItems: 1 })
+    },
+    { additionalProperties: false }
+  ),
+  Type.Object(
+    {
+      tick: Type.Integer({ minimum: 0 }),
+      type: Type.Literal("graph.request-spawned"),
+      requestInstanceId: IdSchema,
+      requestId: IdSchema,
+      waveId: IdSchema,
+      portalNodeId: IdSchema
+    },
+    { additionalProperties: false }
+  ),
+  Type.Object(
+    {
+      tick: Type.Integer({ minimum: 0 }),
+      type: Type.Literal("graph.request-arrived"),
+      requestInstanceId: IdSchema,
+      nodeId: IdSchema
+    },
+    { additionalProperties: false }
+  ),
+  Type.Object(
+    {
+      tick: Type.Integer({ minimum: 0 }),
+      type: Type.Literal("graph.request-processed"),
+      requestInstanceId: IdSchema,
+      nodeId: IdSchema
+    },
+    { additionalProperties: false }
+  ),
+  Type.Object(
+    {
+      tick: Type.Integer({ minimum: 0 }),
+      type: Type.Literal("graph.request-resolved"),
+      requestInstanceId: IdSchema,
+      nodeId: IdSchema,
+      reward: NonNegativeNumberSchema
+    },
+    { additionalProperties: false }
+  ),
+  Type.Object(
+    {
+      tick: Type.Integer({ minimum: 0 }),
+      type: Type.Literal("graph.request-leaked"),
+      requestInstanceId: IdSchema,
+      nodeId: IdSchema,
+      damage: NonNegativeNumberSchema
+    },
+    { additionalProperties: false }
+  )
+]);
+
+const GraphSimSnapshotSchema = Type.Object(
+  {
+    tick: Type.Integer({ minimum: 0 }),
+    phase: SimPhaseSchema,
+    meters: GraphMetersSchema,
+    graph: GraphDefSchema,
+    preview: GraphPreviewSchema,
+    editor: GraphEditorStateSchema,
+    requests: Type.Array(GraphRequestSnapshotSchema),
+    componentStates: Type.Array(GraphComponentStateSchema),
+    activeWaveId: Type.Optional(IdSchema),
+    events: Type.Array(GraphSimEventSchema)
+  },
+  { additionalProperties: false }
+);
+
 const TargetTagSchema = Type.Union([
   Type.Literal("ground"),
   Type.Literal("swarm"),
@@ -379,14 +577,6 @@ const TowerRoleSchema = Type.Union([
   Type.Literal("processing"),
   Type.Literal("control"),
   Type.Literal("routing")
-]);
-
-const SimPhaseSchema = Type.Union([
-  Type.Literal("setup"),
-  Type.Literal("wave"),
-  Type.Literal("recap"),
-  Type.Literal("complete"),
-  Type.Literal("defeat")
 ]);
 
 const PathDefSchema = Type.Object(
@@ -843,6 +1033,12 @@ export type GraphWaveDef = Static<typeof GraphWaveDefSchema>;
 export type GraphWarning = Static<typeof GraphWarningSchema>;
 export type GraphPreview = Static<typeof GraphPreviewSchema>;
 export type GraphEditorState = Static<typeof GraphEditorStateSchema>;
+export type GraphCommand = Static<typeof GraphCommandSchema>;
+export type GraphMeters = Static<typeof GraphMetersSchema>;
+export type GraphRequestSnapshot = Static<typeof GraphRequestSnapshotSchema>;
+export type GraphComponentState = Static<typeof GraphComponentStateSchema>;
+export type GraphSimEvent = Static<typeof GraphSimEventSchema>;
+export type GraphSimSnapshot = Static<typeof GraphSimSnapshotSchema>;
 export type TowerDef = Static<typeof TowerDefSchema>;
 export type EnemyDef = Static<typeof EnemyDefSchema>;
 export type WaveDef = Static<typeof WaveDefSchema>;
@@ -890,6 +1086,9 @@ export const validateGraphWaveDef = createValidator<GraphWaveDef>(GraphWaveDefSc
 export const validateGraphWarning = createValidator<GraphWarning>(GraphWarningSchema);
 export const validateGraphPreview = createValidator<GraphPreview>(GraphPreviewSchema);
 export const validateGraphEditorState = createValidator<GraphEditorState>(GraphEditorStateSchema);
+export const validateGraphCommand = createValidator<GraphCommand>(GraphCommandSchema);
+export const validateGraphSimEvent = createValidator<GraphSimEvent>(GraphSimEventSchema);
+export const validateGraphSimSnapshot = createValidator<GraphSimSnapshot>(GraphSimSnapshotSchema);
 export const validateTowerDef = createValidator<TowerDef>(TowerDefSchema);
 export const validateEnemyDef = createValidator<EnemyDef>(EnemyDefSchema);
 export const validateWaveDef = createValidator<WaveDef>(WaveDefSchema);

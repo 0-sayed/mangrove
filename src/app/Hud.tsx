@@ -204,27 +204,30 @@ export function Hud({
         />
       </div>
 
-      {wavePreview ? (
-        <aside className="wave-preview" aria-label="Next wave preview">
-          <div>
-            <span>Next Wave</span>
-            <strong>{wavePreview.label}</strong>
-          </div>
-          <dl>
-            <div>
-              <dt>Pressure</dt>
-              <dd>{wavePreview.pressureLabel}</dd>
-            </div>
-            <div>
-              <dt>Traffic</dt>
-              <dd>{wavePreview.enemiesLabel}</dd>
-            </div>
-          </dl>
-          <p>{wavePreview.hint}</p>
-        </aside>
+      {wavePreview || snapshot.recap ? (
+        <div className="wave-stack" aria-label="Wave information">
+          {snapshot.recap ? <WaveRecapPanel recap={snapshot.recap} /> : null}
+          {wavePreview ? (
+            <aside className="wave-preview" aria-label="Next wave preview">
+              <div>
+                <span>Next Wave</span>
+                <strong>{wavePreview.label}</strong>
+              </div>
+              <dl>
+                <div>
+                  <dt>Pressure</dt>
+                  <dd>{wavePreview.pressureLabel}</dd>
+                </div>
+                <div>
+                  <dt>Traffic</dt>
+                  <dd>{wavePreview.enemiesLabel}</dd>
+                </div>
+              </dl>
+              <p>{wavePreview.hint}</p>
+            </aside>
+          ) : null}
+        </div>
       ) : null}
-
-      {snapshot.recap ? <WaveRecapPanel recap={snapshot.recap} /> : null}
 
       <div className="hud__controls" aria-label="Run controls">
         <div className="speed-control" role="group" aria-label="Game speed">
