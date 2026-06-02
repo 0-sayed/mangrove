@@ -289,6 +289,98 @@ describe("graph validation", () => {
     expect(dependencyWarning?.blocksWaveStart).toBe(true);
   });
 
+  it("keeps risky missing component dependencies non-blocking", () => {
+    const componentsWithRiskyDependency: readonly ComponentDef[] =
+      systemGraphContractComponents.map((component) =>
+        component.id === "request-processor"
+          ? {
+              ...component,
+              dependencies: [
+                ...component.dependencies,
+                {
+                  id: "optional-vault",
+                  label: "Optional durable vault",
+                  requiredComponentTypes: ["durable-vault"],
+                  severity: "risky",
+                  invalidState: "Writes have no durable backing."
+                }
+              ]
+            }
+          : component
+      );
+
+    const result = validateGraphForWaveStart({
+      graph: systemGraphContractGraph,
+      components: componentsWithRiskyDependency,
+      wave: firstGraphWave
+    });
+    const dependencyWarning = result.preview.warnings.find(
+      (warning) =>
+        warning.id === "warning-request-processor-1-optional-vault-missing-component-dependency"
+    );
+
+    expect(result.canStartWave).toBe(true);
+    expect(dependencyWarning).toBeDefined();
+    expect(dependencyWarning?.severity).toBe("risky");
+    expect(dependencyWarning?.blocksWaveStart).toBe(false);
+  });
+
+  it("does not apply downstream component validation to non-request edges", () => {
+    const graphWithTelemetryEdge: GraphDef = {
+      ...systemGraphContractGraph,
+      nodes: [
+        ...systemGraphContractGraph.nodes,
+        {
+          id: "observability-beacon-1",
+          componentType: "observability-beacon",
+          position: { x: 10, y: 1 },
+          size: { width: 1, height: 1 }
+        }
+      ],
+      ports: [
+        ...systemGraphContractGraph.ports,
+        {
+          id: "telemetry.out",
+          nodeId: "request-processor-1",
+          type: "telemetry.out",
+          direction: "output",
+          side: "top",
+          label: "Telemetry"
+        },
+        {
+          id: "telemetry.in",
+          nodeId: "observability-beacon-1",
+          type: "telemetry.in",
+          direction: "input",
+          side: "left",
+          label: "Telemetry In"
+        }
+      ],
+      edges: [
+        ...systemGraphContractGraph.edges,
+        {
+          id: "edge-processor-observability",
+          fromNodeId: "request-processor-1",
+          fromPortId: "telemetry.out",
+          toNodeId: "observability-beacon-1",
+          toPortId: "telemetry.in",
+          edgeType: "telemetry"
+        }
+      ]
+    };
+
+    const result = validateGraphForWaveStart({
+      graph: graphWithTelemetryEdge,
+      components: systemGraphContractComponents,
+      wave: firstGraphWave
+    });
+
+    expect(result.canStartWave).toBe(true);
+    expect(result.preview.warnings.map((warning) => warning.code)).not.toContain(
+      "disallowed-downstream-component"
+    );
+  });
+
   it("blocks documented invalid validation cases", () => {
     const expectedCodesByCase = new Map([
       ["missing-entry-to-core-route", "missing-entry-to-core-route"],

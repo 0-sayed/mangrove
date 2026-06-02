@@ -235,6 +235,7 @@ function deriveCompatibilityWarnings(
     }
 
     if (
+      edge.edgeType === "request-flow" &&
       fromComponent !== undefined &&
       toComponentType !== undefined &&
       !(fromComponent.allowedDownstream as readonly string[]).includes(toComponentType)
@@ -313,7 +314,7 @@ function deriveGraphDependencyWarnings(
           "missing-component-dependency",
           dependency.invalidState,
           { kind: "node", id: node.id },
-          true
+          dependency.severity === "hard-block" || dependency.severity === "invalid"
         )
       );
     }

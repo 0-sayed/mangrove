@@ -377,5 +377,23 @@ describe("system graph schemas", () => {
         meters: { serviceCoreHealth: -1, buildBudget: 0, resolvedRequests: 0, leakedRequests: 0 }
       }).ok
     ).toBe(false);
+    expect(
+      validateGraphSimEvent({
+        tick: 0,
+        type: "graph.request-resolved",
+        requestInstanceId: "request-1",
+        nodeId: "service-core",
+        reward: -1
+      }).ok
+    ).toBe(false);
+    expect(
+      validateGraphSimEvent({
+        tick: 0,
+        type: "graph.request-leaked",
+        requestInstanceId: "request-1",
+        nodeId: "service-core",
+        damage: -1
+      }).ok
+    ).toBe(false);
   });
 });

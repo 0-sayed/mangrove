@@ -535,7 +535,7 @@ const GraphSimEventSchema = Type.Union([
       type: Type.Literal("graph.request-resolved"),
       requestInstanceId: IdSchema,
       nodeId: IdSchema,
-      reward: Type.Number()
+      reward: NonNegativeNumberSchema
     },
     { additionalProperties: false }
   ),
@@ -545,7 +545,7 @@ const GraphSimEventSchema = Type.Union([
       type: Type.Literal("graph.request-leaked"),
       requestInstanceId: IdSchema,
       nodeId: IdSchema,
-      damage: Type.Number()
+      damage: NonNegativeNumberSchema
     },
     { additionalProperties: false }
   )

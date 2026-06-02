@@ -501,11 +501,6 @@ function applyGraphNodeEffects(state: GraphGameState): GraphGameState {
       return request;
     }
 
-    if (node.componentType === "incident-portal" || node.componentType === "api-gateway") {
-      const edge = firstOutgoingRequestFlowEdge(state.graph, node.id);
-      return edge === undefined ? request : assignEdge(request, edge);
-    }
-
     if (node.componentType === "request-processor") {
       const edge = firstOutgoingRequestFlowEdge(state.graph, node.id);
 
@@ -563,7 +558,32 @@ function applyGraphNodeEffects(state: GraphGameState): GraphGameState {
       return { ...request, status: "leaked" as const };
     }
 
-    return request;
+    const edge = firstOutgoingRequestFlowEdge(state.graph, node.id);
+
+    if (edge !== undefined) {
+      return assignEdge(request, edge);
+    }
+
+    const requestDef = requestById(state.requests, request.requestId);
+
+    if (requestDef === undefined) {
+      return request;
+    }
+
+    meters = {
+      ...meters,
+      serviceCoreHealth: Math.max(0, meters.serviceCoreHealth - requestDef.leakDamage),
+      leakedRequests: meters.leakedRequests + 1
+    };
+    events.push({
+      tick: state.tick,
+      type: "graph.request-leaked",
+      requestInstanceId: request.id,
+      nodeId: node.id,
+      damage: requestDef.leakDamage
+    });
+
+    return { ...request, status: "leaked" as const };
   });
 
   return { ...state, meters, requestInstances, events: [...state.events, ...events] };
