@@ -104,6 +104,45 @@ describe("graph game commands", () => {
     expect(next.meters.buildBudget).toBe(60);
   });
 
+  it.each([
+    ["negative x", "negative-x", { x: -1, y: 1 }],
+    ["negative y", "negative-y", { x: 2, y: -1 }],
+    ["past grid width", "past-grid-width", { x: 15, y: 1 }],
+    ["past grid height", "past-grid-height", { x: 2, y: 8 }]
+  ])("rejects placement when a component footprint is %s", (_label, nodeIdSuffix, position) => {
+    const state = createState();
+    const nodeId = `api-gateway-${nodeIdSuffix}`;
+
+    const next = applyGraphCommand(state, {
+      type: "PlaceComponent",
+      nodeId,
+      componentType: "api-gateway",
+      position
+    });
+
+    expect(next).toBe(state);
+    expect(next.graph.nodes.map((node) => node.id)).not.toContain(nodeId);
+    expect(next.meters.buildBudget).toBe(60);
+  });
+
+  it("throws when a placement command references a missing component template", () => {
+    const state = createGraphGame({
+      ...createInput(),
+      components: systemGraphContractComponents.filter(
+        (component) => component.id !== "api-gateway"
+      )
+    });
+
+    expect(() =>
+      applyGraphCommand(state, {
+        type: "PlaceComponent",
+        nodeId: "missing-component-template",
+        componentType: "api-gateway",
+        position: { x: 2, y: 1 }
+      })
+    ).toThrow("Component template not found: api-gateway");
+  });
+
   it("removes a component with owned ports and connected edges but keeps authored objectives", () => {
     const state = applyGraphCommand(createState(), {
       type: "ConnectPorts",

@@ -189,6 +189,19 @@ function hasOccupiedCell(
   return coveredCells(position, size).some((cell) => occupiedCells.has(cell));
 }
 
+function isWithinGraphGrid(
+  graph: GraphDef,
+  position: GraphNodeDef["position"],
+  size: GraphNodeDef["size"]
+) {
+  return (
+    position.x >= 0 &&
+    position.y >= 0 &&
+    position.x + size.width <= graph.grid.width &&
+    position.y + size.height <= graph.grid.height
+  );
+}
+
 function removeConnectedEdges(edges: readonly GraphEdgeDef[], nodeId: string): GraphEdgeDef[] {
   return edges.filter((edge) => edge.fromNodeId !== nodeId && edge.toNodeId !== nodeId);
 }
@@ -203,10 +216,14 @@ function applyPlaceComponent(
 
   const component = componentById(state.components, command.componentType);
 
+  if (component === undefined) {
+    throw new Error(`Component template not found: ${command.componentType}`);
+  }
+
   if (
-    component === undefined ||
     state.graph.nodes.some((node) => node.id === command.nodeId) ||
     state.meters.buildBudget < component.cost ||
+    !isWithinGraphGrid(state.graph, command.position, component.footprint) ||
     hasOccupiedCell(state.graph, command.position, component.footprint)
   ) {
     return state;
